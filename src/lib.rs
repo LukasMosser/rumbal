@@ -16,6 +16,7 @@ pub mod liquid;
 pub mod multiphase;
 pub mod network;
 pub mod oil;
+pub mod optimizer;
 pub mod production;
 pub mod strict_json;
 pub mod surface;
@@ -67,6 +68,7 @@ macro_rules! cases {
 }
 
 cases! {
+    Optimize(Box<optimizer::Optimize>,optimizer::OptimizeReport),
     HistoryMatch(history::HistoryMatch,history::MatchReport),
     Surface(surface::Surface,surface::SurfaceReport),
     Production(production::Production,production::ProductionReport),

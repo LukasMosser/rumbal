@@ -2,7 +2,7 @@
 
 **Production systems as code.** Describe a reservoir, wells, gathering lines and operating schedule in a versioned JSON file. Run it through a Rust library, a command line or a Python script. The same numerical code serves all three.
 
-Rumbal is an experimental reference implementation. The main package includes fourteen runnable models. The [native Darcy adapter](docs/native.md) adds CPU and CUDA forecasts with multi-completion wells and injectors. The [laboratory checks](docs/validation-data.md) are preliminary. Field validation and production qualification remain open.
+Rumbal is an experimental reference implementation. The main package includes fifteen runnable models. The [native Darcy adapter](docs/native.md) adds CPU and CUDA forecasts with multi-completion wells and injectors. The [laboratory checks](docs/validation-data.md) are preliminary. Field validation and production qualification remain open.
 
 [Open a request](https://github.com/LukasMosser/rumbal/issues/new/choose) · [Triage and Codex](docs/automation.md) · [Contribute](CONTRIBUTING.md) · [CI runs](https://github.com/LukasMosser/rumbal/actions/workflows/verify.yml) · [Releases](docs/releases.md)
 
@@ -114,6 +114,7 @@ For a local guide with typeset equations, run `python3 docs/build_guide.py` with
 | [`completion_rates`](examples/completion_rates.json) | Completion states, BHPs, connection factors, PVT and relative permeability | Standard component rates per producer | [Completion allocation](docs/darcy-production.md) |
 | [`surface`](examples/surface.json) | Streams, directed network, equipment and separator | Node pressures, flows, valve drops, lift and power | [Surface network](docs/surface.md) |
 | [`history_match`](examples/history_match.json) | Model, parameter bounds, priors and observations | Fit, residuals, rank, covariance and forecast errors | [History matching](docs/history.md) |
+| [`optimize`](examples/optimize.json) | Production schedule choices, ensemble, constraints and values | Feasible schedules, discounted objective and scenario outcomes | [Optimization](docs/integration.md) |
 | [`production`](examples/production.json) | Black-oil graph, completions, gathering tree and separator schedule | Coupled tank, aquifer, well and facility trajectories with component balances | [Integrated production](docs/production.md) |
 
 Use `oil_balance` to audit a supplied survey and `black_oil` to predict tank states from tables and controls. Use `network` for a constant-density liquid, or `production` for pressure-dependent black-oil flow through wells and a shared gathering system.

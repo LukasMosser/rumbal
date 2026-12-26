@@ -147,7 +147,7 @@ jobs:
         run: |
           cargo test --locked --manifest-path native/vendor/darcy/Cargo.toml --target-dir target --lib --test coupling --test heads --test crossflow --test equil
           cargo test --locked --manifest-path native/Cargo.toml --target-dir target --all-targets
-          python3 -m unittest discover -s tests -p 'test_native_api.py' -v
+          python3 -m unittest discover -s tests -p 'test_native*.py' -v
       - name: Compare solutions from independent simulations at every accepted step
         run: |
           for suite in tank connected production native; do

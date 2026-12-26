@@ -1,6 +1,6 @@
 # Integrating reservoirs, wells and networks
 
-**Current implementation and extensions.** The [integrated black-oil solver](production.md) connects one or more [reservoir tanks](connected.md) to a [multiphase gathering tree](gathering.md). The [native driver](native.md) uses Darcy's CPU or CUDA reservoir solver with the same surface model. The [earlier CLI driver](darcy-production.md) supplies a regression comparison. Sensitivities and optimization methods below remain proposals.
+**Current implementation and extensions.** The [integrated black-oil solver](production.md) connects one or more [reservoir tanks](connected.md) to a [multiphase gathering tree](gathering.md). The [native driver](native.md) uses Darcy's CPU or CUDA reservoir solver with the same surface model. The [earlier CLI driver](darcy-production.md) supplies a regression comparison. The finite control search below runs the integrated tank solver. The continuous optimization and adjoint sensitivity methods remain proposals.
 
 ## What a case owns
 
@@ -96,6 +96,166 @@ $$
 This requires derivatives of inter-step state transitions as well as local physics. Check centered differences on a fixed schedule away from switches. At a switch, report one-sided sensitivities, event timing and the controlling branch. Failed physical solves must be classified as infeasible or unresolved.
 
 **Allocation test.** With a shared resource $u_1+u_2\le 4$, $u_i\ge0$ and concave responses $q_1=8u_1-u_1^2$, $q_2=6u_2-u_2^2$, marginal returns are equal at the interior optimum with binding capacity. The solution is $(2.5,1.5)$, objective 20.5, and marginal capacity value 3. Cap $u_1$ at 2 and the optimum moves to $(2,2)$ with objective 20. Use this to check units, limit activity, objective and multipliers before introducing hydraulic nonlinearities.
+
+## Finite production schedule optimization
+
+The [optimizer](../src/optimizer.rs) compares a finite set of common operating
+schedules across specified scenarios. Run the [synthetic case](../examples/optimize.json)
+with the same executable used for individual production forecasts.
+
+```sh
+cargo build --release --locked
+target/release/rumbal validate examples/optimize.json
+target/release/rumbal run examples/optimize.json > target/optimization.json
+export PYTHONPATH=python RUMBAL_BIN=target/release/rumbal
+```
+
+```python
+import json
+from pathlib import Path
+import rumbal
+
+study = json.loads(Path("examples/optimize.json").read_text())
+report = rumbal.run(study)
+if report["outcome"] != "optimal":
+    raise RuntimeError(report["outcome"])
+winner = report["candidates"][report["best_index"]]
+print(winner["choices"], winner["score"])
+# Reproduce the base scenario with complete pressures and component histories.
+model = dict(study["production"], kind="production", schedule=report["best_schedule"])
+forecast = rumbal.run(model)
+```
+
+### Decisions and uncertainty
+
+Use `kind: optimize` and `schema_version: 1`. Include the complete [production
+input](production.md) as `production` with its own schema version and no nested
+`kind`. Supply at least one decision and scenario. Each decision has a unique
+`id`, a list of **one-based** schedule `periods` and named `choices`.
+One alternative applies to every period on that list. A choice can replace
+`separator_pressure_pa`, the complete `shut_wells` list or the complete
+`controls` injection list, in any combination. Omitted fields retain their
+baseline settings. Empty lists explicitly clear settings. Two decisions may
+share a period if they control separate fields. Duration and step count are
+fixed. Invalid alternatives fail input validation.
+
+Scenarios use unique IDs and positive weights normalized by their sum.
+`well_connection_factors` multiplies geometrical connection factors by well
+ID. Omitted wells keep their original values. `netback_per_sm3` optionally
+replaces all three economic coefficients in one scenario. The same controls
+apply to every scenario, with no foresight of which materializes. Each trial
+starts from the original reservoir state and repeats all pressure matches,
+aquifer updates, separator calculations and conservation checks. For a full
+replay of a non-base scenario apply the connection factors to the original
+wells before running its schedule.
+
+### Cash flow and limits
+
+Use one consistent currency. Let $q_k$ be the sum of all separator outlet
+component vectors, including gas in liquid and oil in gas. Let $J_k$ be
+the field sum of prescribed injection, excluding internal aquifer transfers.
+Both use positive standard m³/s in their respective directions. Apply signed
+`netback_per_sm3` $c$ to exports, for example a negative water value for
+disposal, and nonnegative `injection_cost_per_sm3` $a$ to injections. The
+scenario value at time zero uses end-of-step cash flows and continuous annual
+discounting with `discount_rate_year_inv` $r\ge0$ and $Y=31557600$ s.
+
+$$
+V_s = \sum_k \exp(-r t_k/Y)\Delta t_k(c_s \cdot q_k - a \cdot J_k).
+$$
+
+Maximize either the probability-weighted `expected_npv` or the minimum
+`worst_npv` across scenarios. Both objectives require **every** scenario
+to satisfy all supplied `limits` at every accepted step. Bounds are inclusive.
+
+| Optional limit | Quantity checked |
+|---|---|
+| `min_oil_sm3_s`, `max_water_sm3_s`, `max_gas_sm3_s` | Field standard component exports |
+| `max_liquid_sm3_s`, `max_water_cut` | Standard oil plus water, and water fraction when liquid is flowing |
+| `max_separator_gas_m3_s` | Free gas phase at local separator conditions |
+| `max_injection_sm3_s` | Separate field limits on oil, water and gas injection |
+| `min_flowing_bhp_pa` | Each flowing or BHP-limited well, excluding shut or closed wells |
+| `min_tank_pressure_pa`, `max_tank_pressure_pa` | Each non-aquifer tank at step end |
+| `max_separator_change_pa` | Absolute change since the preceding step, beginning at the second step |
+
+### Evidence and limits of the search
+
+For the example, pressure choices of 3, 5 and 7 MPa apply to periods 1
+and 3. In period 2 the well can continue producing or shut and inject 8.64
+standard m³ water into its tank. The weights are 3 for the original connection
+and 1 for a 30% larger connection. Under the larger connection the first
+3 MPa step delivers 0.00126093 standard m³/s of liquid against a limit of
+0.00123. Later steps fall below that cap. Both 3 MPa policies are infeasible.
+Of the four remaining choices, **5 MPa with continuous production** maximizes
+expected value at 87,636.02 currency units, with worst-case value 82,145.63.
+
+The [independent enumeration](../tests/test_optimize.py) uses 12 ordinary
+production runs and differences cumulative ledgers to check each policy's
+discounted value to $10^{-6}$ currency units. The [Rust tests](../tests/optimize.rs)
+cover gas partition, binding limits, negative scores, ties, invalid inputs,
+discount underflow and a failing hydraulic branch. The optimizer uses
+Neumaier compensated summation for signed component cash, discounted
+interval cash and probability-weighted scenario values. A regression
+checks that equal-weight oil values of $10^{18}$, $1$ and $-10^{18}$
+preserve the deciding term in three different scenario orders. Finite
+precision still applies to each product and the final result.
+
+The last decision varies fastest. Exact ties select the first candidate,
+and `best_index` is zero-based. Each scenario lists accepted cash flows
+and all limit violations. `infeasible` means completed solves violated
+constraints. A failed simulation retains its completed prefix, an error and
+no NPV. If any branch fails, `outcome` is `incomplete` and any returned
+schedule is provisional. With no feasible policy the index and schedule are
+null. The search caps inputs at 64 decision groups, 4,096 combinations,
+8,192 scenario runs and 100,000 total simulated steps. An optimum applies
+only to the enumerated alternatives and assumptions. This implementation
+uses the tank and gathering-tree solver. It excludes native gridded forecasts,
+power costs, continuous control optimization and feedback policies.
+
+### Independent Darcy replay of selected schedules
+
+The [source-tree example](../examples/native_optimizer.py) uses the
+[matched synthetic fixtures](../bench/native/cases.py) and a local
+[Darcy CPU build](native.md). Set both executables to run the
+[full replay test](../tests/test_native_optimizer.py).
+
+```sh
+cargo build --release --locked
+cargo build --release --locked --manifest-path native/Cargo.toml --target-dir target
+export RUMBAL_BIN="$PWD/target/release/rumbal"
+export RUMBAL_DARCY_BIN="$PWD/target/release/rumbal-darcy"
+python3 examples/native_optimizer.py > target/native-optimizer.json
+PYTHONPATH=python python3 -m unittest discover -s tests -p test_native_optimizer.py -v
+```
+
+For each matched single-completion fixture the optimizer evaluates three
+alternatives at all periods sharing the initial separator setting. Retain
+the fixture, lower the separator by 0.25 MPa, or set the shut list to P1.
+The single base scenario uses the synthetic example's component netbacks,
+injection costs and annual discount. It caps liquid at 0.02 standard m³/s,
+free separator gas at 0.1 actual m³/s, water cut at 0.98 and adjacent
+separator changes at 2 MPa.
+
+Only the selected pressure and producer shut lists transfer to the native
+driver. It retains the original deck, time grid, well conditions and
+injector rate requests with BHP limits. The audit values actual native
+export and injection increments from cumulative ledgers. A rate shortfall
+or constraint breach produces a mismatch. Changed tank injections and
+unsupported injector controls are rejected. Each period reports issues,
+the controls used, cumulative component volumes and both cumulative NPVs.
+The independent [physics comparison](../bench/native/compare.py) also checks
+pressures, saturations, wells, connections and balances. Each cash-flow
+error budget sums the absolute price times the permitted volume discrepancy
+for each stream and component. Use the native rate tolerance of $10^{-6}$
+times the larger of the predicted component rate and one FIELD unit per
+day, then multiply by the accepted interval length.
+
+The test covers 14 matched systems, 35 periods and 77 accepted steps.
+The three multi-completion fixtures `vertical_lift`, `vertical_flood` and
+`selective_entry` are reported as unsupported. The tank optimizer cannot
+represent their common well pressures and vertical allocation. The replay
+checks the chosen controls on an independent solver. It does not establish
+the optimality of that schedule under Darcy or use any GPU execution.
 
 ## A staged route to larger models
 
