@@ -1,5 +1,10 @@
 # Rumbal releases
 
+## v0.4.0
+
+- Solve split and recombining flows with a common downstream pressure, active capacity constraints, artificial lift, chokes and compression. The [surface example](examples/surface.json) reports equipment power and component closure.
+- Add a Rust pressure callback for coupling to a reservoir. The [model limits](docs/surface.md) include prescribed directions, single-phase choke and ESP restrictions and idealized compressor work.
+
 ## v0.3.0
 
 - Add optional inclined bubbly and Taylor-bubble slip models, a sensible-heat balance, local profiles and an [executable traverse](examples/thermal_lift.json). Existing isothermal JSON cases remain valid. New Rust struct fields are documented in [the traverse chapter](docs/traverse.md).

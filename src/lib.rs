@@ -16,6 +16,7 @@ pub mod multiphase;
 pub mod network;
 pub mod oil;
 pub mod production;
+pub mod surface;
 pub mod tank;
 
 use serde::{Deserialize, Serialize};
@@ -64,6 +65,7 @@ macro_rules! cases {
 }
 
 cases! {
+    Surface(surface::Surface,surface::SurfaceReport),
     Production(production::Production,production::ProductionReport),
     MultiphaseLift(multiphase::MultiphaseLift, multiphase::Traverse),
     Gathering(gathering::Gathering,gathering::GatheringReport),
