@@ -49,7 +49,8 @@ fn execute() -> Result<(), String> {
     } else {
         fs::read(&path).map_err(|e| format!("{path}: {e}"))?
     };
-    let case: Case = serde_json::from_slice(&bytes).map_err(|e| format!("invalid case: {e}"))?;
+    let case: Case =
+        rumbal::strict_json::from_slice(&bytes).map_err(|e| format!("invalid case: {e}"))?;
     let mut output = if command == "validate" {
         case.validate()?;
         serde_json::to_vec_pretty(&serde_json::json!({

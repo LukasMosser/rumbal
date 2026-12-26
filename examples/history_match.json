@@ -1,0 +1,23 @@
+{
+  "kind": "history_match",
+  "schema_version": 1,
+  "model": {
+    "kind": "gas",
+    "schema_version": 1,
+    "initial_pressure_pa": 19000000,
+    "initial_gas_sm3": 85000000,
+    "z": {"model": "ideal"},
+    "cumulative_production_sm3": [0, 10000000, 25000000, 50000000, 70000000]
+  },
+  "parameters": [
+    {"path": "/initial_pressure_pa", "lower": 15000000, "upper": 25000000},
+    {"path": "/initial_gas_sm3", "lower": 75000000, "upper": 150000000}
+  ],
+  "observations": [
+    {"path": "/rows/0/pressure_pa", "measured": 20000000, "sigma": 100000},
+    {"path": "/rows/1/pressure_pa", "measured": 18000000, "sigma": 100000},
+    {"path": "/rows/2/pressure_pa", "measured": 15000000, "sigma": 100000},
+    {"path": "/rows/3/pressure_pa", "measured": 9800000, "sigma": 100000, "holdout": true}
+  ],
+  "forecasts": ["/rows/4/pressure_pa"]
+}

@@ -65,7 +65,7 @@ def payload(root, darcy, integrated, vendor):
     if integrated:
         modules[root] = """gas gathering lib liquid multiphase network oil production/completion
             production/integrated production/matching production/mod tank/connected/aquifer tank/connected/flow
-            tank/connected/mod tank/connected/newton tank/mod tank/pvt multiphase/closures surface/mod surface/equipment surface/solve tank/solve tank/well""".split()
+            tank/connected/mod tank/connected/newton tank/mod tank/pvt multiphase/closures surface/mod surface/equipment surface/solve history strict_json tank/solve tank/well""".split()
         modules[root / "native"] = ["lib", "main", "units"]
     for project, names in modules.items():
         add(project / "Cargo.toml")

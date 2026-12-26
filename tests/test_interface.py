@@ -21,7 +21,7 @@ class InterfaceTests(unittest.TestCase):
     def test_each_example_has_one_answer_across_file_stdin_and_python(self):
         for name in ("gas", "gas_history", "oil_balance", "black_oil",
                      "connected_black_oil", "lift", "well", "network",
-                     "multiphase_lift", "gathering", "surface", "completion_rates", "production"):
+                     "multiphase_lift", "gathering", "surface", "history_match", "completion_rates", "production"):
             with self.subTest(name=name):
                 model = case(name)
                 original = copy.deepcopy(model)

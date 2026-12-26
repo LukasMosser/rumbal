@@ -31,6 +31,7 @@ CHAPTERS = {
     "black-oil": "Black oil and aquifers",
     "multiphase": "Multiphase production",
     "surface": "Surface equipment and loops",
+    "history": "History matching and uncertainty",
     "integration": "Integration and controls",
     "CONTRIBUTING": "Contributing",
     "automation": "Triage and Codex",
