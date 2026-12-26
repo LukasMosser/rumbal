@@ -88,6 +88,7 @@ jobs:
           RUMBAL_BIN: target/release/rumbal${{ runner.os == 'Windows' && '.exe' || '' }}
         run: |
           python bench/validation/vertical.py --check
+          python bench/validation/inclined.py --check
           python -m unittest discover -s tests -v
           python examples/sweep.py
       - name: Package and smoke-test the standalone distribution

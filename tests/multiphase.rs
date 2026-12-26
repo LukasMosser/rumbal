@@ -1,7 +1,7 @@
 //! Independent momentum, mass, phase partition and spatial convergence tests.
 use rumbal::{
     liquid::{Lift, Liquid, Pipe as LiquidPipe},
-    multiphase::{Drift, MultiphaseLift},
+    multiphase::{Drift, InclinedDrift, MultiphaseLift},
     tank::{
         pvt::{Gas, Oil, Point, Water},
         Components, Phase,
@@ -294,6 +294,45 @@ fn wet_gas_drops_liquid_at_the_dew_point() {
         path.inlet_pressure_pa,
         0.0,
     );
+}
+
+#[test]
+fn horizontal_bubbly_no_slip_crosses_the_dew_point() {
+    let mut c = wet();
+    c.rate_sm3_s = Components {
+        oil: 0.000011,
+        water: 0.0,
+        gas: 0.1,
+    };
+    c.pipe.rise_m = 0.0;
+    c.pipe.diameter_m = 0.02;
+    c.pipe.darcy_friction_factor = Some(0.02);
+    let reference = c.run().unwrap();
+    assert_eq!(reference.profile[0].phase, Phase::Gas);
+    assert_eq!(reference.profile.last().unwrap().phase, Phase::Both);
+    c.pipe.inclined_drift = Some(InclinedDrift::Bubbly {
+        distribution: 1.0,
+        surface_tension_n_m: 0.035,
+    });
+    let path = c.run().unwrap();
+    near(path.inlet_pressure_pa, 15_840_285.570_82, 1e-5);
+    for (actual, expected) in path.profile.iter().zip(reference.profile) {
+        assert_eq!(actual.phase, expected.phase);
+        near(actual.pressure_pa, expected.pressure_pa, 1e-8);
+        near(actual.holdup.oil, expected.holdup.oil, 1e-14);
+    }
+    // Non-unit distribution or an axial rise term still leaves a holdup jump.
+    c.pipe.inclined_drift = Some(InclinedDrift::Bubbly {
+        distribution: 1.1,
+        surface_tension_n_m: 0.035,
+    });
+    assert!(c.run().unwrap_err().contains("liquid disappearance"));
+    c.pipe.inclined_drift = Some(InclinedDrift::Bubbly {
+        distribution: 1.0,
+        surface_tension_n_m: 0.035,
+    });
+    c.pipe.rise_m = 1.0;
+    assert!(c.run().unwrap_err().contains("liquid disappearance"));
 }
 
 fn ideal_gas() -> MultiphaseLift {

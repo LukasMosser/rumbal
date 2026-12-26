@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "kind": "multiphase_lift",
+  "fluid": {
+    "min_pressure_pa": 100000,
+    "max_pressure_pa": 10000000,
+    "pvt": {
+      "oil": {
+        "model": "dead",
+        "points": [
+          {"pressure_pa": 100000, "b": 1, "viscosity_pa_s": 0.003},
+          {"pressure_pa": 10000000, "b": 1, "viscosity_pa_s": 0.003}
+        ]
+      },
+      "gas": {
+        "model": "dry",
+        "points": [
+          {"pressure_pa": 100000, "b": 1, "viscosity_pa_s": 0.000018},
+          {"pressure_pa": 10000000, "b": 0.01, "viscosity_pa_s": 0.000018}
+        ]
+      },
+      "water": {
+        "reference_pressure_pa": 100000, "b": 1, "viscosity_pa_s": 0.001,
+        "compressibility_pa_inv": 0, "viscosibility_pa_inv": 0
+      }
+    },
+    "density_kg_m3": {"oil": 830, "water": 998, "gas": 1.2}
+  },
+  "pipe": {
+    "length_m": 1000,
+    "rise_m": 600,
+    "diameter_m": 0.1,
+    "roughness_m": 0.000045,
+    "segments": 64,
+    "static_density_kg_m3": 930,
+    "inclined_drift": {
+      "model": "bubbly", "distribution": 1.2, "surface_tension_n_m": 0.035
+    }
+  },
+  "thermal": {
+    "inlet_temperature_k": 345,
+    "ambient_temperature_k": 285,
+    "reference_temperature_k": 300,
+    "specific_heat_j_kg_k": 3200,
+    "heat_transfer_w_m2_k": 25,
+    "oil_expansion_k_inv": 0.0008,
+    "water_expansion_k_inv": 0.0003,
+    "viscosity_slope_k_inv": {"oil": -0.02, "water": -0.015, "gas": 0.002}
+  },
+  "rate_sm3_s": {"oil": 0.002, "water": 0.002, "gas": 0.005},
+  "outlet_pressure_pa": 1000000
+}
