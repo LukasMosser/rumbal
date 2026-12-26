@@ -12,7 +12,7 @@ query($number: Int!) {
     issue(number:$number) {
       id url state
       labels(first:100) { nodes {name} }
-      assignees(first:10) { nodes {login} }
+      assignedActors(first:10) { nodes { __typename } }
     }
     suggestedActors(first:100, capabilities:[CAN_BE_ASSIGNED]) {
       nodes { ... on Bot { id login } }
@@ -23,7 +23,7 @@ query($number: Int!) {
 ADD = """
 mutation($issue:ID!, $agent:ID!) {
   addAssigneesToAssignable(input: {assignableId:$issue, assigneeIds:[$agent]}) {
-    assignable { ... on Issue { assignees(first:10) { nodes {login} } } }
+    assignable { ... on Issue { assignedActors(first:10) { nodes { ... on Bot { id } } } } }
   }
 }
 """
@@ -31,7 +31,8 @@ mutation($issue:ID!, $agent:ID!) {
 
 def graphql(query, **variables):
     result = subprocess.check_output(
-        ["gh", "api", "--hostname", "github.com", "graphql", "--input", "-"],
+        ["gh", "api", "--hostname", "github.com", "graphql", "--input", "-",
+         "-H", "GraphQL-Features: coding_agent_model_selection"],
         text=True, input=json.dumps(dict(query=query, variables=variables)))
     return json.loads(result)["data"]
 
@@ -45,9 +46,11 @@ def plan(repo):
     labels = {node["name"] for node in issue["labels"]["nodes"]}
     if "ready" not in labels or labels.intersection({"needs info", "triage", "in progress"}):
         raise ValueError("review scope and acceptance criteria, then apply only the ready state")
-    if issue["assignees"]["nodes"]:
+    # The older assignees connection is user-only. Include existing agent tasks.
+    if issue["assignedActors"]["nodes"]:
         raise ValueError("already assigned, check for overlapping work")
-    agents = [b["id"] for b in repo["suggestedActors"]["nodes"] if b.get("login") == BOT]
+    agents = [b["id"] for b in repo["suggestedActors"]["nodes"]
+              if b.get("login", "").removesuffix("[bot]") == BOT]
     if len(agents) != 1:
         raise ValueError("GitHub does not offer the OpenAI coding agent here")
     return issue["id"], agents[0]
@@ -63,8 +66,8 @@ def main():
     print(repo["issue"]["url"], "eligible for", BOT)
     if args.assign:
         result = graphql(ADD, issue=issue, agent=agent)
-        nodes = result["addAssigneesToAssignable"]["assignable"]["assignees"]["nodes"]
-        if not any(a["login"].removesuffix("[bot]") == BOT for a in nodes):
+        nodes = result["addAssigneesToAssignable"]["assignable"]["assignedActors"]["nodes"]
+        if not any(a.get("id") == agent for a in nodes):
             raise SystemExit("GitHub did not confirm assignment. Check the issue before retrying.")
         print("GitHub confirmed assignment to", BOT)
 

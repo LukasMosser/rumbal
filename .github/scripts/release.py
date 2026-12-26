@@ -65,7 +65,7 @@ sys.path.insert(0, str(Path("python").resolve()))
 import rumbal
 case = json.loads(Path("examples/black_oil.json").read_text(encoding="utf-8"))
 report = rumbal.run(case, binary=sys.argv[1])
-if abs(report["states"][-1]["pressure_pa"] - 15e6) > 1.:
+if not abs(report["states"][-1]["pressure_pa"] - 15e6) <= 1.:
     raise SystemExit("unexpected final black-oil pressure")
 """, binary], cwd=root, check=True)
 

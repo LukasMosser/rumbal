@@ -64,7 +64,8 @@ def route(event, api):
         if chosen not in STATES:
             return
         current = {v["name"] for v in api("GET", path)["labels"]}
-        if chosen not in current:
+        original = {v["name"] for v in issue["labels"]}
+        if chosen not in current or (current - original).intersection(STATES):
             return
         for old in sorted(current.intersection(STATES) - {chosen}):
             if {old, chosen} != {"triage", "needs info"}:

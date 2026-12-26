@@ -49,6 +49,15 @@ class TriageTests(unittest.TestCase):
         self.assertEqual(self.route(issue("[Bug] crash", labels=["ready", "bug"]), "reopened"), [])
         self.assertEqual(len(self.route(issue("[Bug] crash"), "reopened")), 1)
 
+    def test_delayed_event_leaves_new_state_intact(self):
+        event = dict(action="labeled", label={"name": "triage"}, issue=issue(labels=["triage"]))
+
+        def read_only(method, path):
+            self.assertEqual(method, "GET")
+            return issue(labels=["triage", "ready"])
+
+        triage.route(event, read_only)
+
     def test_promotion_keeps_other_labels_and_ignores_removed_state(self):
         data = issue(labels=["needs info", "triage", "ready", "production", "bug"])
         self.assertEqual(self.route(data, "labeled", "ready"), [
