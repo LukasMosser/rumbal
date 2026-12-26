@@ -1,5 +1,11 @@
 # Rumbal releases
 
+## v0.5.0
+
+- Fit bounded parameters against multiple observations with optional independent priors and held-out measurements. The [example](examples/history_match.json) estimates initial pressure and gas volume and propagates parameter uncertainty to a forecast.
+- Reject repeated JSON members in both CLI inputs, including nested maps and escaped aliases.
+- Report convergence, numerical rank and active bounds. [Linearized uncertainty](docs/history.md) assumes known errors. Unresolved or constrained estimates do not receive covariance estimates.
+
 ## v0.4.0
 
 - Solve split and recombining flows with a common downstream pressure, active capacity constraints, artificial lift, chokes and compression. The [surface example](examples/surface.json) reports equipment power and component closure.

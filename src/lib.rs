@@ -11,11 +11,13 @@
 //! ```
 pub mod gas;
 pub mod gathering;
+pub mod history;
 pub mod liquid;
 pub mod multiphase;
 pub mod network;
 pub mod oil;
 pub mod production;
+pub mod strict_json;
 pub mod surface;
 pub mod tank;
 
@@ -65,6 +67,7 @@ macro_rules! cases {
 }
 
 cases! {
+    HistoryMatch(history::HistoryMatch,history::MatchReport),
     Surface(surface::Surface,surface::SurfaceReport),
     Production(production::Production,production::ProductionReport),
     MultiphaseLift(multiphase::MultiphaseLift, multiphase::Traverse),

@@ -35,7 +35,8 @@ fn execute() -> Result<(), String> {
     } else {
         text = fs::read_to_string(input).map_err(|e| e.to_string())?;
     }
-    let model: Case = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+    let model: Case =
+        rumbal::strict_json::from_slice(text.as_bytes()).map_err(|e| e.to_string())?;
     let d = darcy::deck::read_deck(&path)?;
     let answer = if command == "run" {
         serde_json::to_string(&model.run(&d, backend)?).map_err(|e| e.to_string())?
