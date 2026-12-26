@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Rumbal · $count worked examples</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#183643;background:#fafbf8;font:16px/1.56 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+main{display:grid;grid-template-columns:255px minmax(0,1fr);max-width:1200px;margin:auto}
+nav{background:#102e39;height:100vh;position:sticky;top:0;padding:23px 16px;overflow:auto;color:#fcfffa}
+nav b{display:block;font-size:24px;letter-spacing:-1px;margin:0 10px 18px}
+nav a{display:block;font-size:14px;padding:6px 9px;text-decoration:none;color:#e4f1ee;border-radius:4px}
+nav a:hover,nav a.active{background:#205463;color:white}
+nav span{display:inline-block;width:26px;color:#87b8b8;font:12px monospace}
+h3,small,h4{font-size:11px;text-transform:uppercase;letter-spacing:1.55px;font-weight:750}
+h3{color:#83d0c0;margin:20px 9px 6px}
+article{min-width:0;padding:0 5vw 60px}
+section{border-bottom:1px solid #ccdad9;padding:38px 0}
+h1,h2{line-height:1.14;letter-spacing:-.04em;margin:8px 0 16px}
+h1{font-size:clamp(32px,4.4vw,53px)}
+h2{font-size:clamp(24px,3vw,34px)}
+h4{margin:23px 0 7px}
+p{max-width:75ch}
+a,small,.key{color:#006d5b}
+a{text-underline-offset:3px}
+aside{background:#e5f2ee;border-left:4px solid #07755e;padding:14px 18px}
+pre,code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+pre{margin:0;overflow:auto;max-height:480px;padding:18px 70px 18px 16px}
+.box{position:relative;border-radius:7px;color:#e7f3f6;background:#16313c;line-height:1.65;margin-bottom:12px}
+button{position:absolute;right:8px;top:9px;background:transparent;border:1px solid #78999a;border-radius:4px;padding:5px 8px;cursor:pointer;color:inherit}
+.answer{color:#0b5245;background:#e5f3ec}
+.report{color:#283b50;background:#e7edf3}
+.box button:hover{background:#78b2ab39}
+summary{cursor:pointer;font-size:14px;overflow-wrap:anywhere;padding:10px 0;color:#0c6058}
+details{border-bottom:1px solid #d7e1de}
+figure{margin:20px 0;border:1px solid #d5e0de;border-radius:8px;background:white;padding:16px;font-size:14px}
+figcaption{font-weight:650}
+svg{width:100%;display:block;max-height:300px}
+text{font:13px system-ui;fill:#586e73}
+.flat{color:#6a63a6}
+figure p{margin:10px 0 0}
+#start h2{font-size:24px}
+@media(max-width:820px){main{display:block}
+nav{position:static;height:auto;padding:12px 6vw}
+nav h3{display:none}
+nav a{display:inline-block;font-size:12px}
+nav b{margin-bottom:3px}
+nav span{display:none}
+}
+@media print{nav,button{display:none}
+main{display:block}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:none}
+.box{border:1px solid #ddd;color:black;background:white}
+section{break-before:page}
+#start{break-before:auto}
+}
+</style>
+<main>
+<nav><b>Rumbal</b>$nav</nav>
+<article>
+<section id="start">
+<small>Worked examples &nbsp; / &nbsp; $version</small>
+<h1>From tank pressure to production decisions</h1>
+<aside>Start with <a href="#production">production</a> to see how a separator setting affects two wells. Explore all 15 standalone models, a thermal variant and native Darcy.</aside>
+$intro
+<h4>Build from source</h4>
+$build
+<p>Run commands in the project root. In an extracted release, replace <code>target/release/</code> with <code>bin/</code>. Windows executables end in <code>.exe</code>. The shell examples use macOS or Linux syntax.</p>
+<h4>Python setup · run once</h4>
+$setup
+</section>
+$content
+<section id="extra">
+<small>Additional interfaces</small>
+<h2>Use the Rust library</h2>
+<p>The Cargo example in <code>examples/usage/main.rs</code> reads a typed production case. Run it from the repository root.</p>
+$rust
+<h2>Run the source-only workflows</h2>
+<p>$workflows</p>
+$extra
+<h2>Run on CUDA</h2>
+<p>$cuda</p>
+$gpu
+</section>
+</article>
+</main>
+<script>
+for (const b of document.querySelectorAll('button')) b.onclick=async()=>{
+ const pre=b.previousElementSibling;
+ try{await navigator.clipboard.writeText(pre.textContent);b.textContent='Copied'}
+ catch(e){const r=document.createRange();r.selectNodeContents(pre);const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected'}
+ setTimeout(()=>b.textContent='Copy',1400);
+};
+function highlight(){for(const a of document.querySelectorAll('nav a')) a.classList.toggle('active',a.hash===(location.hash||'#start'))}
+window.addEventListener('hashchange',highlight);highlight();
+</script>
+</html>

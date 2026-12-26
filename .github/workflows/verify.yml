@@ -93,6 +93,32 @@ jobs:
           python bench/validation/inclined.py --check
           python -m unittest discover -s tests -v
           python examples/sweep.py
+      - name: Replay every worked example and check the guide and notebook for drift
+        run: python examples/usage/build.py --check
+      - name: Execute the notebook in a fresh Jupyter kernel
+        if: runner.os == 'Linux'
+        run: |
+          python -m pip install --only-binary=:all: -r .github/scripts/requirements.txt
+          python .github/scripts/check_notebook.py
+      - name: Exercise the interactive guide in offline Chrome
+        if: runner.os == 'Linux'
+        run: python .github/scripts/check_guide.py
+      - name: Save the tested walkthrough
+        if: runner.os == 'Linux'
+        id: walkthrough
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: worked-examples-${{ github.run_attempt }}
+          path: |
+            examples/usage/index.html
+            examples/usage/Rumbal.ipynb
+            examples/usage/examples.py
+            examples/usage/main.rs
+            examples/usage/README.md
+            examples/usage/guide.html.in
+            examples/usage/build.py
+          if-no-files-found: error
+          retention-days: 7
       - name: Package and replay both CLI verification suites
         run: python .github/scripts/release.py package
       - name: Build the offline comparison reports
@@ -115,9 +141,12 @@ jobs:
         if: runner.os == 'Linux'
         env:
           REPORT_URL: ${{ steps.reports.outputs.artifact-url }}
+          EXAMPLES_URL: ${{ steps.walkthrough.outputs.artifact-url }}
         run: |
           {
             echo '### Numerical verification'
+            echo "[Download the interactive guide, notebook and worked examples]($EXAMPLES_URL) (retained for seven days)."
+            echo
             echo "[Download the five offline reports]($REPORT_URL) (retained for seven days)."
             echo
             echo 'CI runs Rumbal against recorded reference results. The native job also runs Darcy on CPU. OPM Flow and CUDA results are archived.'
@@ -150,6 +179,14 @@ jobs:
           cargo test --locked --manifest-path native/vendor/darcy/Cargo.toml --target-dir target --lib --test coupling --test heads --test crossflow --test equil
           cargo test --locked --manifest-path native/Cargo.toml --target-dir target --all-targets
           python3 -m unittest discover -s tests -p 'test_native*.py' -v
+      - name: Run the waterflood optimizer and both standalone Darcy replay examples
+        run: |
+          python3 examples/native_optimizer.py --case waterflood > target/optimizer.json
+          python3 -m rumbal.darcy examples/darcy/dead_oil.DATA.in > target/dead_oil.json
+          base=bench/production/cases/shared_manifold
+          python3 -m rumbal.production "$base.json" "$base.DATA.in" > target/shared_manifold.json
+          python3 -m unittest discover -s tests -p 'test_darcy.py' -v
+          python3 -m unittest discover -s tests -p 'test_production.py' -v
       - name: Compare solutions from independent simulations at every accepted step
         run: |
           for suite in tank connected production native; do
