@@ -23,7 +23,7 @@ pub struct Gathering {
 }
 
 // Two definitions of the same well must never silently discard production.
-fn read_rates<'de, D: serde::Deserializer<'de>>(
+pub(crate) fn read_rates<'de, D: serde::Deserializer<'de>>(
     d: D,
 ) -> Result<BTreeMap<String, Components>, D::Error> {
     struct Rates;
@@ -112,7 +112,7 @@ pub struct SeparatorReport {
     pub mass_error_kg_s: f64,
 }
 
-fn mass(rho: Components, q: Components) -> Result<f64, String> {
+pub(crate) fn mass(rho: Components, q: Components) -> Result<f64, String> {
     let m = rho.oil * q.oil + rho.water * q.water + rho.gas * q.gas;
     if !m.is_finite() || m < 0.0 {
         return Err("invalid mass flow".into());
@@ -120,7 +120,7 @@ fn mass(rho: Components, q: Components) -> Result<f64, String> {
     Ok(m)
 }
 
-fn local_rates(split: &Partition) -> Result<[f64; 3], String> {
+pub(crate) fn local_rates(split: &Partition) -> Result<[f64; 3], String> {
     let principal = split.principal.values();
     let local = std::array::from_fn(|i| principal[i] / split.props.inv_b[i]);
     if local.iter().any(|x| !x.is_finite() || *x < 0.0) {
@@ -129,7 +129,7 @@ fn local_rates(split: &Partition) -> Result<[f64; 3], String> {
     Ok(local)
 }
 
-fn audit(input: Components, output: Components) -> Result<Components, String> {
+pub(crate) fn audit(input: Components, output: Components) -> Result<Components, String> {
     let error = output - input;
     for (delta, q) in error.values().into_iter().zip(input.values()) {
         if !delta.is_finite() || delta.abs() > 1e-11 * q {
@@ -142,7 +142,7 @@ fn audit(input: Components, output: Components) -> Result<Components, String> {
 }
 
 impl SeparatorReport {
-    fn flash(fluid: &Fluid, feed: Components, pressure: f64) -> Result<Self, String> {
+    pub(crate) fn flash(fluid: &Fluid, feed: Components, pressure: f64) -> Result<Self, String> {
         let split = fluid.pvt.partition(pressure, feed)?;
         let q = split.principal;
         let oil = Components {

@@ -23,4 +23,5 @@ pub use integrated::{
     Mode, Period, Production, ProductionReport, Simulator, Step, Well, PRESSURE_TOLERANCE_PA,
 };
 mod matching;
-pub use matching::{match_pressures, PressureTrial};
+pub(crate) use matching::pressure_iteration;
+pub use matching::{match_pressures, PressureMatch, PressureTrial};

@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "kind": "surface",
+  "fluid": {
+    "min_pressure_pa": 1000000,
+    "max_pressure_pa": 20000000,
+    "density_kg_m3": {"oil": 820, "water": 1000, "gas": 0.85},
+    "pvt": {
+      "oil": {
+        "model": "live",
+        "branches": [
+          {"rs": 0, "points": [
+            {"pressure_pa": 1000000, "b": 1.03, "viscosity_pa_s": 0.002},
+            {"pressure_pa": 21000000, "b": 1.01, "viscosity_pa_s": 0.0022}
+          ]},
+          {"rs": 100, "points": [
+            {"pressure_pa": 5000000, "b": 1.2, "viscosity_pa_s": 0.0013},
+            {"pressure_pa": 25000000, "b": 1.15, "viscosity_pa_s": 0.0015}
+          ]},
+          {"rs": 200, "points": [
+            {"pressure_pa": 20000000, "b": 1.35, "viscosity_pa_s": 0.001},
+            {"pressure_pa": 40000000, "b": 1.30, "viscosity_pa_s": 0.0011}
+          ]}
+        ]
+      },
+      "water": {
+        "reference_pressure_pa": 5000000, "b": 1, "viscosity_pa_s": 0.001,
+        "compressibility_pa_inv": 0, "viscosibility_pa_inv": 0
+      },
+      "gas": {
+        "model": "wet",
+        "branches": [
+          {"pressure_pa": 1000000, "points": [
+            {"rv": 0.0004, "b": 0.05, "viscosity_pa_s": 0.000014},
+            {"rv": 0, "b": 0.048, "viscosity_pa_s": 0.000013}
+          ]},
+          {"pressure_pa": 5000000, "points": [
+            {"rv": 0.002, "b": 0.01, "viscosity_pa_s": 0.000017},
+            {"rv": 0, "b": 0.0098, "viscosity_pa_s": 0.000016}
+          ]},
+          {"pressure_pa": 20000000, "points": [
+            {"rv": 0.003, "b": 0.004, "viscosity_pa_s": 0.000023},
+            {"rv": 0, "b": 0.0038, "viscosity_pa_s": 0.000022}
+          ]}
+        ]
+      }
+    }
+  },
+  "network": {
+    "wells": ["W1", "W2"],
+    "separator": "separator",
+    "max_shaft_power_w": 40000,
+    "max_separator_mass_kg_s": 10,
+    "gas_lift": [{
+      "node": "injection", "gas_sm3_s": 0.18,
+      "supply_pressure_pa": 4000000, "min_valve_drop_pa": 200000,
+      "compressor": {"pressure_ratio": 2, "heat_capacity_ratio": 1.3, "efficiency": 0.8}
+    }],
+    "links": [
+      {"id": "pump", "from": "W1", "to": "injection",
+        "machine": {"kind": "esp", "shutoff_head_m": 250, "runout_m3_s": 0.01,
+                    "speed_ratio": 1, "efficiency": 0.75},
+        "choke": {"area_m2": 0.0005, "opening_fraction": 0.9, "discharge_coefficient": 0.8},
+        "pipe": {"length_m": 450, "rise_m": 400, "diameter_m": 0.1,
+                 "roughness_m": 0.000045, "segments": 8, "static_density_kg_m3": 850}},
+      {"id": "riser", "from": "injection", "to": "junction",
+        "pipe": {"length_m": 250, "rise_m": 240, "diameter_m": 0.1,
+                 "roughness_m": 0.000045, "segments": 8, "static_density_kg_m3": 700}},
+      {"id": "tubing", "from": "W2", "to": "junction",
+        "pipe": {"length_m": 650, "rise_m": 600, "diameter_m": 0.1,
+                 "roughness_m": 0.000045, "segments": 8, "static_density_kg_m3": 550}},
+      {"id": "short", "from": "junction", "to": "separator", "max_mass_rate_kg_s": 2,
+        "pipe": {"length_m": 450, "rise_m": 10, "diameter_m": 0.1,
+                 "roughness_m": 0.000045, "segments": 8, "static_density_kg_m3": 650}},
+      {"id": "long", "from": "junction", "to": "separator",
+        "pipe": {"length_m": 850, "rise_m": 10, "diameter_m": 0.1,
+                 "roughness_m": 0.000045, "segments": 8, "static_density_kg_m3": 650}}
+    ]
+  },
+  "rates_sm3_s": {
+    "W1": {"oil": 0.0034, "water": 0.001, "gas": 0.2},
+    "W2": {"oil": 0.0012, "water": 0.001, "gas": 0.5}
+  },
+  "separator_pressure_pa": 5000000
+}

@@ -8,13 +8,16 @@ use crate::{
 use std::collections::BTreeMap;
 
 /// Reservoir trial and the matching surface result in the given well order.
-pub struct PressureTrial<T> {
+pub struct PressureTrial<T, G = GatheringReport> {
     pub reservoir: T,
-    pub gathering: GatheringReport,
+    pub gathering: G,
     pub rates: BTreeMap<String, Components>,
     pub residual: Vec<f64>,
     pub restriction: Vec<f64>,
 }
+
+/// Accepted trial, matched BHPs in well order and reservoir evaluation count.
+pub type PressureMatch<T, G = GatheringReport> = (PressureTrial<T, G>, Vec<f64>, usize);
 
 fn norm(r: &[f64]) -> f64 {
     r.iter().map(|x| x.abs()).fold(0.0, f64::max)
@@ -29,15 +32,35 @@ pub fn match_pressures<T>(
     outlet: f64,
     wells: &[(&str, f64)],
     guesses: &[f64],
+    reservoir_trial: impl FnMut(&[f64]) -> Result<(T, BTreeMap<String, Components>), String>,
+) -> Result<PressureMatch<T>, String> {
+    pressure_iteration(
+        fluid,
+        &network.wells,
+        wells,
+        guesses,
+        reservoir_trial,
+        |rates| network.solve(fluid, rates, outlet),
+        |report, id| report.pressures_pa[id],
+    )
+}
+
+pub(crate) fn pressure_iteration<T, G>(
+    fluid: &Fluid,
+    network_wells: &[String],
+    wells: &[(&str, f64)],
+    guesses: &[f64],
     mut reservoir_trial: impl FnMut(&[f64]) -> Result<(T, BTreeMap<String, Components>), String>,
-) -> Result<(PressureTrial<T>, Vec<f64>, usize), String> {
+    surface_trial: impl Fn(&BTreeMap<String, Components>) -> Result<G, String>,
+    node_pressure: impl Fn(&G, &str) -> f64,
+) -> Result<PressureMatch<T, G>, String> {
     let (min, max) = (fluid.min_pressure_pa, fluid.max_pressure_pa);
     if guesses.len() != wells.len()
-        || wells.len() != network.wells.len()
+        || wells.len() != network_wells.len()
         || wells.is_empty()
         || !guesses.iter().all(|p| (min..=max).contains(p))
         || wells.iter().enumerate().any(|(i, &(id, p))| {
-            !network.wells.iter().any(|w| w == id)
+            !network_wells.iter().any(|w| w == id)
                 || wells[..i].iter().any(|w| w.0 == id)
                 || (p != 0. && !(min..=max).contains(&p))
         })
@@ -45,14 +68,14 @@ pub fn match_pressures<T>(
         return Err("inconsistent pressure matching wells, limits or guesses".into());
     }
     let mut count = 0;
-    let mut evaluate = |b: &[f64]| -> Result<PressureTrial<T>, String> {
+    let mut evaluate = |b: &[f64]| -> Result<PressureTrial<T, G>, String> {
         count += 1;
         let (reservoir, rates) = reservoir_trial(b)?;
-        let gathering = network.solve(fluid, &rates, outlet)?;
+        let gathering = surface_trial(&rates)?;
         let mut residual = vec![];
         let mut restriction = vec![];
         for (i, &(id, floor)) in wells.iter().enumerate() {
-            let required = gathering.pressures_pa[id];
+            let required = node_pressure(&gathering, id);
             residual.push(b[i] - required.max(floor));
             restriction.push((floor - required).max(0.));
         }

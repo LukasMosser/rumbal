@@ -30,6 +30,7 @@ CHAPTERS = {
     "verification": "Verification",
     "black-oil": "Black oil and aquifers",
     "multiphase": "Multiphase production",
+    "surface": "Surface equipment and loops",
     "integration": "Integration and controls",
     "CONTRIBUTING": "Contributing",
     "automation": "Triage and Codex",
