@@ -1,5 +1,11 @@
 # Rumbal releases
 
+## v0.6.0
+
+- Enumerate [production schedules](examples/optimize.json) on an ensemble of tank and gathering models. Enforce operational limits on every accepted step and report numerical failures separately from infeasibility.
+- Replay optimized separator and shut-in choices on 14 equivalent native Darcy CPU fixtures over 77 steps. Three multi-completion cases have no equivalent allocation in this search. Run [the audit](examples/native_optimizer.py) from the source checkout.
+- The result covers the supplied finite choices and scenarios. Continuous controls, the surface graph and native Darcy optimization are outside [this solver](docs/integration.md).
+
 ## v0.5.0
 
 - Fit bounded parameters against multiple observations with optional independent priors and held-out measurements. The [example](examples/history_match.json) estimates initial pressure and gas volume and propagates parameter uncertainty to a forecast.
