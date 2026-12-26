@@ -1,5 +1,11 @@
 # Rumbal releases
 
+## v1.0.0-rc.1
+
+- This candidate is for independent review. Publication of a stable v1.0 release remains blocked pending independent review and field qualification.
+- Package both the standalone and native CPU executables, the Python interface, sixteen model examples and the six-interval native waterflood. Include the Darcy source revision and license. CUDA remains a separate source build.
+- Generate verification manifests and repeat both audits after archive extraction. See [the review protocol](docs/qualification.md). Replay all 93 SPE9 intervals on the candidate CPU build against the recorded v0.2.0 H100 and Flow data. The H100 comparison does not qualify a new CUDA build.
+
 ## v0.6.0
 
 - Enumerate [production schedules](examples/optimize.json) on an ensemble of tank and gathering models. Enforce operational limits on every accepted step and report numerical failures separately from infeasibility.

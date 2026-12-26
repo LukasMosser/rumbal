@@ -20,7 +20,8 @@ Open `target/production-comparison.html` in a browser. Select a case, subject an
 For a fresh comparison, build a compatible CPU Darcy binary as described in [Darcy coupling](darcy-production.md), then run
 
 ```sh
-export DARCY_BIN=../darcy/target/release/darcy
+cargo build --release --locked --manifest-path native/vendor/darcy/Cargo.toml --bin darcy --target-dir target/darcy
+export DARCY_BIN=target/darcy/release/darcy
 python3 bench/production/compare.py
 python3 bench/production/report.py --results target/production-results
 python3 -m unittest discover -s tests -v

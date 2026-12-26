@@ -2,7 +2,7 @@
 
 **Production systems as code.** Describe a reservoir, wells, gathering lines and operating schedule in a versioned JSON file. Run it through a Rust library, a command line or a Python script. The same numerical code serves all three.
 
-Rumbal is an experimental reference implementation. The main package includes fifteen runnable models. The [native Darcy adapter](docs/native.md) adds CPU and CUDA forecasts with multi-completion wells and injectors. The [laboratory checks](docs/validation-data.md) are preliminary. Field validation and production qualification remain open.
+**v1.0.0-rc.1 is a release candidate for independent review.** It is experimental. [Reproduce the verification manifests](docs/qualification.md) before evaluating a use case. Stable v1.0 publication is blocked pending independent review and field evidence. The main package includes fifteen runnable models. The [native Darcy adapter](docs/native.md) adds CPU and CUDA forecasts with multi-completion wells and injectors. The [laboratory checks](docs/validation-data.md) are preliminary. Field validation and production qualification remain open.
 
 [Open a request](https://github.com/LukasMosser/rumbal/issues/new/choose) · [Triage and Codex](docs/automation.md) · [Contribute](CONTRIBUTING.md) · [CI runs](https://github.com/LukasMosser/rumbal/actions/workflows/verify.yml) · [Releases](docs/releases.md)
 
@@ -172,7 +172,8 @@ The [native driver](docs/native.md) keeps one reservoir session for the forecast
 The [multiphase driver](docs/darcy-production.md) runs Darcy for the reservoir and Rumbal for the same wells, flowlines and separator as in the tank forecast. With the Python environment above and a compatible Darcy CPU executable, run
 
 ```sh
-export DARCY_BIN=../darcy/target/release/darcy
+cargo build --release --locked --manifest-path native/vendor/darcy/Cargo.toml --bin darcy --target-dir target/darcy
+export DARCY_BIN=target/darcy/release/darcy
 base=bench/production/cases/shared_manifold
 python3 -m rumbal.production "$base.json" "$base.DATA.in" > target/darcy-production.json
 python3 bench/production/compare.py
@@ -181,10 +182,11 @@ python3 bench/production/report.py --results target/production-results
 
 Darcy supplies field totals. For multiple producers the driver reconstructs per-well rates from the reported block states, then checks their sum against the native rates. This requires a single open completion per producer at the block datum. The driver replays accepted controls for every trial, so its cost grows quadratically with the number of timesteps.
 
-[The single-liquid benchmark](docs/darcy.md) solves a one-day, one-cell dead-oil case by iterating on bottomhole pressure. Darcy owns the completion and reservoir. Rumbal supplies the hydraulic pressure required at that same depth. With a sibling Darcy CPU build, use the Python environment above and run
+[The single-liquid benchmark](docs/darcy.md) solves a one-day, one-cell dead-oil case by iterating on bottomhole pressure. Darcy owns the completion and reservoir. Rumbal supplies the hydraulic pressure required at that same depth. With the pinned Darcy CPU build, use the Python environment above and run
 
 ```sh
-export DARCY_BIN=../darcy/target/release/darcy
+cargo build --release --locked --manifest-path native/vendor/darcy/Cargo.toml --bin darcy --target-dir target/darcy
+export DARCY_BIN=target/darcy/release/darcy
 python3 -m rumbal.darcy examples/darcy/dead_oil.DATA.in
 ```
 

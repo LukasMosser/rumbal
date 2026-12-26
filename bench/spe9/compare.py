@@ -7,6 +7,8 @@ import json
 import math
 from pathlib import Path
 import sys
+import subprocess
+import tempfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -175,7 +177,7 @@ def write_table(path, rows):
         writer.writerows(rows)
 
 
-def compare(folder, output, detail=None):
+def compare(folder, output, detail=None, *, cpu_replay=None):
     baseline, matched = folder/"baseline", folder/"matched"
     hardware = json.loads((folder/"hardware.json").read_text())
     require(hardware["inputs"]["dt.txt"] == digest(HERE/"dt.txt"), "unmatched GPU clock")
@@ -197,7 +199,8 @@ def compare(folder, output, detail=None):
     clocks = [0., *map(float, (HERE/"dt.txt").read_text().split())]
     require(len(clocks) == 94 and sum(clocks) == 900 and len(previous) == 93, "wrong reference size")
     tables = {k: [] for k in ("steps", "balances", "wells", "completions")}
-    trajectories = (flow.checked_steps(matched), read_native(folder/"cpu.jsonl", "cpu"),
+    cpu_path = folder/"cpu.jsonl" if cpu_replay is None else cpu_replay
+    trajectories = (flow.checked_steps(matched), read_native(cpu_path, "cpu"),
                     read_native(folder/"cuda.jsonl", "cuda"))
     day = 0.
     maxima = {}
@@ -252,9 +255,39 @@ def compare(folder, output, detail=None):
                    producer_crossflow=hardware.get("producer_crossflow", False),
                    reversed={e: sum(s[e+"_reverse_connections"] for s in tables["steps"]) for e in ENGINES[1:]},
                    replay=replay, restarts=restarts)
+    if cpu_replay is not None:
+        summary["trajectory_sources"] = {
+            "cpu": "local replay", "cpu_sha256": digest(cpu_replay),
+            "cuda": "recorded", "cuda_sha256": hardware["outputs"]["cuda"],
+            "flow": "recorded", "restart_sha256": digest(matched/"SPE9.UNRST"),
+        }
     output.mkdir(exist_ok=True, parents=True)
     for k, v in tables.items():
         write_table(output/(k+".csv"), v)
+    (output/"summary.json").write_text(json.dumps(summary, indent=2, allow_nan=False)+"\n")
+    return summary
+
+
+def live_cpu(folder, output, executable, deck, detail=None):
+    """Substitute a fresh CPU trajectory while preserving and checking both original runs."""
+    archive = json.loads((HERE/"results/hardware.json").read_text())
+    if output.resolve() in ((HERE/"results").resolve(), (folder/"results").resolve()):
+        raise ValueError("write local replays to a separate output directory")
+    require(json.loads((folder/"hardware.json").read_text()) == archive,
+            "supply the original signed CPU and CUDA run, including hardware.json")
+    require(archive.get("producer_crossflow") is True, "expected signed producer returns")
+    require(deck.name == "SPE9.DATA", "expected SPE9.DATA")
+    for name in ("SPE9.DATA", "TOPSVALUES.DATA", "PERMVALUES.DATA"):
+        require(digest(deck.parent/name) == archive["inputs"][name], f"wrong replay input {name}")
+    require(digest(HERE/"dt.txt") == archive["inputs"]["dt.txt"], "unexpected clock")
+    with tempfile.TemporaryDirectory() as tmp:
+        trajectory = Path(tmp)/"cpu.jsonl"
+        with trajectory.open("wb") as dest:
+            subprocess.run([str(executable.resolve()), "--backend", "cpu", "--steps",
+                            str(HERE/"dt.txt"), str(deck.resolve()), "--producer-crossflow"],
+                           stdout=dest, check=True)
+        summary = compare(folder, output, detail, cpu_replay=trajectory)
+    summary["trajectory_sources"]["cpu_binary_sha256"] = digest(executable)
     (output/"summary.json").write_text(json.dumps(summary, indent=2, allow_nan=False)+"\n")
     return summary
 
@@ -264,12 +297,21 @@ def main():
     parser.add_argument("--inputs", type=Path, default=ROOT/"target/spe9")
     parser.add_argument("--output", type=Path, default=ROOT/"target/spe9/results")
     parser.add_argument("--cells", type=Path, help="optional gzip CSV of all paired cell states")
+    parser.add_argument("--live-cpu", type=Path, metavar="SPE9_STEPS",
+                        help="rerun this driver against the original signed CUDA and Flow data")
+    parser.add_argument("--deck", type=Path, default=ROOT.parent/"darcy/.data/spe9/SPE9.DATA")
     args = parser.parse_args()
+
+    def audit(detail=None):
+        if args.live_cpu:
+            return live_cpu(args.inputs, args.output, args.live_cpu, args.deck, detail)
+        return compare(args.inputs, args.output, detail)
+
     if args.cells:
         with gzip.open(args.cells, "wt", compresslevel=2, newline="") as f:
-            summary = compare(args.inputs, args.output, csv.writer(f, lineterminator="\n"))
+            summary = audit(csv.writer(f, lineterminator="\n"))
     else:
-        summary = compare(args.inputs, args.output)
+        summary = audit()
     print(summary["rows"], summary["failures"])
     if not summary["passed"]:
         raise SystemExit("SPE9 comparison exceeded limits")

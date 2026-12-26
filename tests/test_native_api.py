@@ -41,6 +41,18 @@ class NativeInterface(unittest.TestCase):
         for key in ("steps", "wells", "completions"):
             self.assertEqual(sum(c[key] for c in gpu["cases"].values()), cpu["rows"][key])
 
+    def test_frozen_darcy_sources_match_both_hardware_runs(self):
+        # A matching source pin is narrower evidence than a fresh hardware test.
+        pin = json.loads((ROOT / "native/darcy-pin.json").read_text())["sha256"]
+        for run, label in [("native/results/cuda.json", "input_sha256"),
+                           ("spe9/results/hardware.json", "inputs")]:
+            evidence = json.loads((ROOT / "bench" / run).read_text())[label]
+            for name, digest in pin.items():
+                if name.endswith("/tests.rs"):  # Test-only corner-grid modules
+                    continue
+                if name.startswith(("src/", "cuda/")) or name in ("Cargo.toml", "Cargo.lock", "build.rs"):
+                    self.assertEqual(evidence["darcy/" + name], digest, (run, name))
+
     def test_gpu_must_be_explicit_and_reported(self):
         with patch.object(native.subprocess, "run") as call:
             with self.assertRaises(ValueError):

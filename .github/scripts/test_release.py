@@ -10,7 +10,16 @@ import release
 
 
 class ReleaseTests(unittest.TestCase):
-    def test_only_stable_tag_for_current_version(self):
+    def test_candidates_are_separate_from_production(self):
+        release.validate_tag("v1.0.0-rc.1", "1.0.0-rc.1")
+        for tag in ("v1.0.0", "v1.0.1", "v2.0.0", "v1.0.0-rc.0", "v1.0.0-rc.01",
+                    "v1.0.0-rc.1+build", "v1.0.0-rc.1; id"):
+            with self.subTest(tag=tag), self.assertRaises(ValueError):
+                release.validate_tag(tag, tag[1:])
+        with self.assertRaises(ValueError):
+            release.validate_tag("v1.0.0-rc.1", "1.0.0")
+
+    def test_only_tag_for_current_version(self):
         release.validate_tag("v0.1.0", "0.1.0")
         for value in ("", "0.1.0", "v0.1.1", "v0.01.0", "v0.1.0-rc1", "v0.1.0\n", "v0.1.0; id"):
             with self.subTest(tag=value), self.assertRaises(ValueError):
