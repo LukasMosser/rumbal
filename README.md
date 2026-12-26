@@ -6,6 +6,19 @@
 
 [Open a request](https://github.com/LukasMosser/rumbal/issues/new/choose) · [Triage and Codex](docs/automation.md) · [Contribute](CONTRIBUTING.md) · [CI runs](https://github.com/LukasMosser/rumbal/actions/workflows/verify.yml) · [Releases](docs/releases.md)
 
+## Explore 17 worked examples
+
+Open the [Jupyter notebook](examples/usage/Rumbal.ipynb) on GitHub or download the [interactive guide](examples/usage/index.html) and open it locally. The guide works offline and includes the input files, commands, Python code and full CPU reports. Start with `production` to see how separator pressure affects oil export, then run `vertical_flood` to inspect individual Darcy completions.
+
+The [walkthrough](examples/usage/README.md) covers setup, the [Python runner](examples/usage/examples.py), the [Rust example](examples/usage/main.rs) and the CI checks. From the repository root, run
+
+```sh
+cargo build --release --locked
+cargo build --release --locked --manifest-path native/Cargo.toml --target-dir target
+python3 examples/usage/examples.py production vertical_flood
+cargo run --release --locked --example usage
+```
+
 ## Run a native Darcy forecast
 
 Build with the pinned Darcy solver included in the source tree and run

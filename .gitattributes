@@ -3,3 +3,4 @@
 
 .github/workflows/*.lock.yml linguist-generated=true
 native/vendor/darcy/** linguist-vendored=true
+examples/usage/index.html linguist-generated=true
