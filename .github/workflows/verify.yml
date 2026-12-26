@@ -18,6 +18,8 @@ env:
   CARGO_TERM_COLOR: always
   PYTHONUTF8: '1'
   RUST_BACKTRACE: '1'
+  CARGO_PROFILE_TEST_DEBUG: '0'
+  CARGO_INCREMENTAL: '0'
 
 jobs:
   quality:
@@ -115,12 +117,45 @@ jobs:
             echo '### Numerical verification'
             echo "[Download the five offline reports]($REPORT_URL) (retained for seven days)."
             echo
-            echo 'CI runs Rumbal against recorded reference results. Live Darcy, OPM Flow and CUDA runs are separate checks.'
+            echo 'CI runs Rumbal against recorded reference results. The native job also runs Darcy on CPU. OPM Flow and CUDA results are archived.'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  native:
+    name: Pinned Darcy CPU and live coupled cases
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      RUMBAL_BIN: target/debug/rumbal
+      DARCY_BIN: target/debug/darcy
+      RUMBAL_DARCY_BIN: target/debug/rumbal-darcy
+      PYTHONPATH: python
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 native/verify_pin.py
+      - name: Build standalone, adapter and Darcy executables
+        run: |
+          cargo build --locked
+          cargo build --locked --manifest-path native/Cargo.toml --target-dir target
+          cargo build --locked --manifest-path native/vendor/darcy/Cargo.toml --bin darcy --target-dir target
+      - name: Check solver and adapter contracts
+        run: |
+          cargo test --locked --manifest-path native/vendor/darcy/Cargo.toml --target-dir target --lib --test coupling --test heads --test crossflow --test equil
+          cargo test --locked --manifest-path native/Cargo.toml --target-dir target --all-targets
+          python3 -m unittest discover -s tests -p 'test_native_api.py' -v
+      - name: Compare solutions from independent simulations at every accepted step
+        run: |
+          for suite in tank connected production native; do
+            python3 "bench/$suite/compare.py"
+          done
 
   required:
     name: Required checks
-    needs: [quality, tests]
+    needs: [quality, tests, native]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 2
@@ -129,7 +164,9 @@ jobs:
         env:
           QUALITY: ${{ needs.quality.result }}
           TESTS: ${{ needs.tests.result }}
+          NATIVE: ${{ needs.native.result }}
         run: |
           echo "Quality $QUALITY, solver matrix $TESTS"
           test "$QUALITY" = success
           test "$TESTS" = success
+          test "$NATIVE" = success

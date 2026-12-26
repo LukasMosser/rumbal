@@ -109,6 +109,8 @@ def wells(rows, step, tables):
                     *(obj+"_"+c for obj in ("well", "completion") for c in COMP)):
             step[label+"_"+key] = 0.
     step["reverse_connections"] = 0
+    for engine in ENGINES[1:]:
+        step[engine+"_reverse_connections"] = 0
     for engine in ENGINES:
         for c in COMP:
             step[engine+"_allocation_"+c] = 0.
@@ -153,7 +155,9 @@ def wells(rows, step, tables):
                     (pressure, sw, sg, w["bhp"], p["head"], *p["rate"]), strict=True)})
                 require(math.isfinite(p["head"]), "nonfinite head")
                 if engine != "flow":
-                    require(all(q >= 0 and abs(v-q*step["dt"]) < 1e-7
+                    signed = s.get("producer_crossflow") is True and not w["injector"]
+                    step[engine+"_reverse_connections"] += int(min(p["rate"]) < -1e-10)
+                    require(all((q >= 0 or signed) and abs(v-q*step["dt"]) < 1e-7
                                 for v, q in zip(p["volume"], p["rate"], strict=True)), "invalid transfer")
             tables["completions"].append(record)
             step["reverse_connections"] += int(min(perfs[0]["rate"]) < -1e-10)
@@ -202,6 +206,8 @@ def compare(folder, output, detail=None):
     for dt, *rows in zip(clocks, *trajectories, strict=True):
         day += dt
         alignment(rows, day, dt)
+        require(all(s.get("producer_crossflow", False) is hardware.get("producer_crossflow", False)
+                    for s in rows[1:]), "wrong connection policy")
         step = dict(day=day, dt=dt)
         fields(rows, step, detail)
         if not day:
@@ -243,6 +249,8 @@ def compare(folder, output, detail=None):
                    initial_inventory=dict(zip(ENGINES, initial)), maxima=maxima,
                    rows={k: len(v) for k, v in tables.items()}, grid_states=9000*len(clocks),
                    reverse_connections=sum(s["reverse_connections"] for s in tables["steps"]),
+                   producer_crossflow=hardware.get("producer_crossflow", False),
+                   reversed={e: sum(s[e+"_reverse_connections"] for s in tables["steps"]) for e in ENGINES[1:]},
                    replay=replay, restarts=restarts)
     output.mkdir(exist_ok=True, parents=True)
     for k, v in tables.items():

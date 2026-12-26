@@ -82,7 +82,7 @@ def package(tag):
         (root / "bin").mkdir(parents=True)
         shutil.copy2(ROOT / "target/release" / exe, root / "bin" / exe)
         for path in output("git", "ls-files", "--", "examples/*.json", "examples/sweep.py",
-                           "python/rumbal/*.py").splitlines():
+                           "python/rumbal/*.py", "CHANGELOG.md", "docs/*.md").splitlines():
             (root / path).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / path, root / path)
         shutil.copyfile(ROOT / "docs/releases.md", root / "README.md")

@@ -2,7 +2,7 @@
 
 Rumbal is an experimental petroleum engineering toolkit. The root crate contains
 the standalone Rust solver and JSON CLI. `python/rumbal` calls the compiled CLI.
-The separate `native` crate requires a sibling Darcy checkout. Read the relevant
+The separate `native` crate uses the checked-in Darcy source pin. Read the relevant
 chapter in `docs` and a small fixture in `examples` or `bench` before changing a model.
 
 ## Triage
@@ -37,7 +37,7 @@ python3 -m unittest discover -s .github/scripts -p 'test_*.py' -v
 - Never relax tolerances or regenerate recorded histories to conceal a failure.
   Record equations, unit conversions, limits, reference provenance and worst
   residuals. Distinguish archived comparisons from fresh Darcy CPU, CUDA or Flow runs.
-- A GitHub runner does not have the sibling checkout or a GPU. Avoid networked
+- A hosted GitHub runner uses the pinned CPU solver and has no GPU. Avoid networked
   compute, paid jobs, credential changes and publishing unless explicitly authorized.
   Do not upload private data, repository secrets or local paths to issue comments.
 

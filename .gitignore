@@ -5,3 +5,4 @@ __pycache__/
 .DS_Store
 
 /native/target/
+/native/vendor/darcy/target/

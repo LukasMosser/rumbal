@@ -37,9 +37,9 @@ def payload(darcy):
     return files
 
 
-@app.function(image=image, gpu="H100!", cpu=4, memory=16384, timeout=280, retries=0,
+@app.function(image=image, gpu="H100!", cpu=4, memory=16384, timeout=235, retries=0,
               max_containers=1, scaledown_window=2)
-def run(files):
+def run(files, producer_crossflow):
     gpu = sp.check_output(["nvidia-smi", "--query-gpu=name,driver_version,memory.total",
                            "--format=csv,noheader"], text=True).strip()
     print(gpu, flush=True)
@@ -51,15 +51,19 @@ def run(files):
             path = root / name
             path.parent.mkdir(exist_ok=True, parents=True)
             path.write_bytes(data)
+        (root/"rumbal/native/vendor").mkdir(exist_ok=True)
+        (root/"rumbal/native/vendor/darcy").symlink_to(root/"darcy", target_is_directory=True)
         os.environ.update(CUDA_ARCH="sm_90", CARGO_TARGET_DIR=str(root/"target"))
         sp.run(["cargo", "build", "--release", "--locked", "--features", "cuda",
                 "--manifest-path", "rumbal/native/Cargo.toml", "--example", "spe9_steps"],
                cwd=tmp, check=True, timeout=175)
         meta = dict(gpu=gpu, cuda="12.8.1", rustc=sp.check_output(["rustc", "-V"], text=True).strip())
+        meta["producer_crossflow"] = producer_crossflow
+        flags = ["--producer-crossflow"] if producer_crossflow else []
         results = {}
         for backend in ("cpu", "cuda"):
             data = sp.check_output(["target/release/examples/spe9_steps", "--backend", backend,
-                                    "--steps", "dt.txt", "SPE9.DATA"], cwd=tmp, timeout=42)
+                                    "--steps", "dt.txt", "SPE9.DATA", *flags], cwd=tmp, timeout=42)
             if data.count(b"\n") != 94 or json.loads(data.rstrip().rsplit(b"\n", 1)[1])["day"] != 900.:
                 raise ValueError("incomplete trajectory")
             print(backend, "93 accepted intervals through day 900", flush=True)
@@ -68,13 +72,13 @@ def run(files):
 
 
 @app.local_entrypoint()
-def main(darcy_dir: str = "../darcy", dry_run: bool = False):
+def main(darcy_dir: str = "native/vendor/darcy", dry_run: bool = False, producer_crossflow: bool = False):
     files = payload(Path(darcy_dir).resolve())
     if dry_run:
         print(*files, sep="\n")
         return
-    meta, results = run.remote(files)
-    folder = Path("target/spe9")
+    meta, results = run.remote(files, producer_crossflow)
+    folder = Path("target/spe9-crossflow" if producer_crossflow else "target/spe9")
     folder.mkdir(parents=True, exist_ok=True)
     meta["inputs"] = {k: hashlib.sha256(v).hexdigest() for k, v in sorted(files.items())}
     meta["outputs"] = {}

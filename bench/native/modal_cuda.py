@@ -45,15 +45,15 @@ def payload(root, darcy, integrated, vendor):
             Path("rumbal") / path.relative_to(root))
         files[name.as_posix()] = path.read_bytes()
 
-    for p in ["build.rs", "tests/coupling.rs", "tests/coupling.DATA", "tests/small.DATA",
-              "tests/water.DATA", "cuda/coupling.cuh", "cuda/aggregation.cuh",
+    for p in ["build.rs", "tests/coupling.rs", "tests/heads.rs", "tests/crossflow.rs", "tests/coupling.DATA", "tests/small.DATA",
+              "tests/water.DATA", "cuda/coupling.cuh", "cuda/crossflow.cuh", "cuda/aggregation.cuh",
               "cuda/blackoil.cu", "cuda/fluid.cuh", "cuda/reduction.cuh", "cuda/solver.cu"]:
         add(darcy / p)
     modules = {darcy: """accelerated amg bin/darcy-cuda bin/darcy-history bin/darcy-init
         blackoil blackoil/coupled blackoil/linear cli corner/connections corner/equil
         corner/equil/pressure corner/equil/tables corner/geometry corner/history corner/input
         corner/mod corner/properties corner/properties/scaling corner/wells corner/wells/schedule
-        coupling deck fluid gpu_aggregation gpu_fluid lib linear main model output well""".split()}
+        coupling deck fluid gpu_aggregation gpu_fluid lib linear main model output well well/crossflow""".split()}
     # Newer Darcy trees also compile the METRIC support modules. Keep the
     # allowlist explicit and leave all field data on the caller's machine.
     for module in ("blackoil/linear/metric", "corner/properties/pack"):
@@ -97,13 +97,17 @@ def payload(root, darcy, integrated, vendor):
 
 
 def core():
-    tests = sp.run(["cargo", "test", "--release", "--locked", "--features", "cuda", "--test", "coupling"],
+    tests = sp.run(["cargo", "test", "--release", "--locked", "--features", "cuda", "--test", "coupling",
+                    "--test", "heads", "--test", "crossflow"],
                    cwd="darcy", text=True, stdout=sp.PIPE, timeout=160)
     print(tests.stdout, flush=True)
     tests.check_returncode()
     if "test cuda_" not in tests.stdout or "0 ignored" not in tests.stdout:
         raise ValueError("Missing CUDA coupling test")
-    return next(line for line in tests.stdout.splitlines() if line.startswith("test result:"))
+    summaries = [line for line in tests.stdout.splitlines() if line.startswith("test result:")]
+    if len(summaries) != 3 or any("0 failed; 0 ignored" not in line for line in summaries):
+        raise ValueError("Missing Darcy test suite")
+    return "\n".join(summaries)
 
 
 def compare(case, cpu, gpu):
@@ -220,7 +224,7 @@ def integrated():
     return results
 
 
-@app.function(image=image, gpu="H100!", cpu=4, memory=16384, timeout=330, retries=0,
+@app.function(image=image, gpu="H100!", cpu=4, memory=16384, timeout=230, retries=0,
               max_containers=1, scaledown_window=2)
 def verify(files: dict[str, bytes], run_integrated: bool):
     gpu = sp.check_output(["nvidia-smi", "--query-gpu=name,driver_version,memory.total",
@@ -239,6 +243,8 @@ def verify(files: dict[str, bytes], run_integrated: bool):
         result = dict(gpu=gpu, cuda="12.8.1", rustc=sp.check_output(["rustc", "-V"], text=True).strip(),
                       core=core(), passed=True)
         if run_integrated:
+            Path("rumbal/native/vendor").mkdir(exist_ok=True)
+            Path("rumbal/native/vendor/darcy").symlink_to(Path(tmp) / "darcy", target_is_directory=True)
             results = integrated()
             result.update(cases=results, limits=LIMITS, unit_floor_sm3=UNITS,
                           passed=all(x["passed"] for x in results.values()))
@@ -246,7 +252,7 @@ def verify(files: dict[str, bytes], run_integrated: bool):
 
 
 @app.local_entrypoint()
-def main(integrated: bool = False, vendor: bool = False, darcy_dir: str = "../darcy"):
+def main(integrated: bool = False, vendor: bool = False, darcy_dir: str = "native/vendor/darcy"):
     root = Path(__file__).resolve().parents[2]
     files = payload(root, Path(darcy_dir).resolve(), integrated, vendor)
     print(f"{len(files)} inputs, {sum(map(len, files.values()))} bytes", flush=True)

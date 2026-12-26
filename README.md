@@ -8,7 +8,7 @@ Rumbal is an experimental reference implementation. The main package includes tw
 
 ## Run a native Darcy forecast
 
-With the Darcy checkout containing `darcy::coupling` alongside Rumbal, run
+Build with the pinned Darcy solver included in the source tree and run
 
 ```sh
 cargo build --release --locked --manifest-path native/Cargo.toml --target-dir target

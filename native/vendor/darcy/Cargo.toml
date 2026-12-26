@@ -1,0 +1,20 @@
+[package]
+name = "darcy"
+version = "0.1.0"
+edition = "2021"
+default-run = "darcy"
+license = "Apache-2.0"
+description = "Fully implicit black-oil simulator and corner-point reservoir initializer"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+
+[features]
+cuda = []
+amg-bench = []
+
+[[bin]]
+name = "darcy-cuda"
+path = "src/bin/darcy-cuda.rs"
+required-features = ["cuda"]

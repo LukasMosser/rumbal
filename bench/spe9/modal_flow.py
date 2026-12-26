@@ -10,7 +10,7 @@ import zlib
 import modal
 
 app = modal.App("spe9-matched-flow")
-image = modal.Image.from_dockerfile("../darcy/bench/flow/Dockerfile")
+image = modal.Image.from_dockerfile("native/vendor/darcy/bench/flow/Dockerfile")
 HASHES = {
     "SPE9.DATA": "fb0ff9c203b2ecdb87e75a23cb574e47eaf6576aee2a5c0730f05b13ec39f709",
     "PERMVALUES.DATA": "355dfe63d2ee7bd8f420701319a1dc55ff4a9c472700687dfb0551fa3b77e381",

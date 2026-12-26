@@ -1,0 +1,11 @@
+# Rumbal releases
+
+## v0.2.0
+
+- Bundle [Darcy 90038ff](https://github.com/LukasMosser/darcy/commit/90038fff4ef269a93cde05b50c878cf07d82b566) for repeatable builds and verify its source hashes. Required CI runs live CPU comparisons for single tanks, connected systems, production and the native adapter.
+- Add opt-in signed producer connections and a flowing startup predictor to Darcy's CPU and CUDA sessions. The adapter retains one-way flow by default.
+- Repeat the 17 integrated CPU/H100 comparisons and all 93 SPE9 intervals on both backends. The new implementation matches all 81 producer returns. The largest remaining grid pressure difference against archived Flow 2024.10 is 12.06 psi on day 400. See [SPE9](docs/spe9-native.md) for remaining allocation errors.
+
+## v0.1.0
+
+- Establish the experimental JSON CLI, Rust and Python APIs, tank and network models, native coupling, reference histories and cross-platform packaging.

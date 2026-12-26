@@ -34,7 +34,7 @@ python examples\sweep.py
 
 ## Prepare a release from a checkout
 
-1. Update the standalone package version in `Cargo.toml` and refresh its `Cargo.lock` with `cargo build --release`. When the adjacent Darcy checkout is available, also refresh the dependent lockfile with `cargo check --manifest-path native/Cargo.toml`. Review the changes and merge them into `main`.
+1. Update the standalone package version in `Cargo.toml` and refresh its `Cargo.lock` with `cargo build --release`. Update the version in `native/Cargo.toml` too and refresh its lockfile with `cargo check --manifest-path native/Cargo.toml`. Review the changes and merge them into `main`.
 2. Wait for the **Verify** push run on that exact commit to succeed. The release workflow checks the latest matching run before building and again before handing off the archives. Pushes and pull requests never publish releases.
 3. As the private repository owner, open **Actions → Release → Run workflow** on `main`. Set `tag` to the exact stable version, for example `v0.1.0`. Leave `publish` off for a rehearsal. Download the resulting `release-<attempt>` artifact within 14 days to inspect the three builds and their checksums.
 4. To publish, first confirm that `main` still points at the reviewed commit. Start a new run with the same tag and **publish** selected. This builds and tests fresh archives and creates a private GitHub Release with automatically grouped notes. Nothing goes to crates.io or PyPI.
