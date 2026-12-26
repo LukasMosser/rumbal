@@ -45,9 +45,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
+  book:
+    needs: gate
+    uses: ./.github/workflows/book.yml
+
   build:
     name: Package on ${{ matrix.runner }}
-    needs: gate
+    needs: book
     strategy:
       fail-fast: false
       matrix:
@@ -63,6 +67,11 @@ jobs:
           python-version: '3.12'
       - run: cargo build --release --locked --bin rumbal
       - run: cargo build --release --locked --manifest-path native/Cargo.toml --target-dir target
+      - name: Use the tested book from this run attempt
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: book-${{ github.run_attempt }}
+          path: book
       - run: python .github/scripts/release.py package
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -89,7 +98,12 @@ jobs:
           pattern: package-${{ github.run_attempt }}-*
           merge-multiple: true
           path: target/dist
-      - name: Bundle source examples, offline guide and executable notebook
+      - name: Use the tested book from this run attempt
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: book-${{ github.run_attempt }}
+          path: book
+      - name: Bundle the book, source examples, offline guide and notebook
         run: python3 .github/scripts/release.py companions
       - run: python3 .github/scripts/release.py checksums
       - run: python3 .github/scripts/release.py check
@@ -142,7 +156,9 @@ jobs:
             --title "Rumbal $RELEASE_TAG" --target "$GITHUB_SHA" \
             --notes "Each platform archive includes both CPU executables, all 17 worked examples, the interactive guide, Jupyter notebook and verification manifests. Extract it and open examples/usage/index.html or examples/usage/Rumbal.ipynb.
 
+          Read The Little Book of Multiphase Flow as a [phone-sized PDF](https://github.com/$GH_REPO/releases/download/$RELEASE_TAG/rumbal-$RELEASE_TAG-book.pdf) or an [interactive offline book](https://github.com/$GH_REPO/releases/download/$RELEASE_TAG/rumbal-$RELEASE_TAG-book.html). The [LaTeX source ZIP](https://github.com/$GH_REPO/releases/download/$RELEASE_TAG/rumbal-$RELEASE_TAG-book-source.zip) includes the fonts and figures. All three files are also in the book directory of each platform archive.
+
           Separate downloads include the [offline guide](https://github.com/$GH_REPO/releases/download/$RELEASE_TAG/rumbal-$RELEASE_TAG-guide.html), [notebook](https://github.com/$GH_REPO/releases/download/$RELEASE_TAG/rumbal-$RELEASE_TAG.ipynb) and [examples with source and inputs](https://github.com/$GH_REPO/releases/download/$RELEASE_TAG/rumbal-$RELEASE_TAG-examples.zip). For a standalone notebook set RUMBAL_ROOT to the extracted platform archive.
 
           CUDA requires a source build. Independent review and field qualification remain open. [Changes and validation limits](https://github.com/$GH_REPO/blob/$GITHUB_SHA/CHANGELOG.md)." \
-            SHA256SUMS rumbal-*.tar.gz rumbal-*.zip rumbal-*.html rumbal-*.ipynb
+            SHA256SUMS rumbal-*.pdf rumbal-*.tar.gz rumbal-*.zip rumbal-*.html rumbal-*.ipynb

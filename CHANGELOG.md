@@ -1,5 +1,11 @@
 # Rumbal releases
 
+## v1.0.0-rc.3
+
+- Publish [The Little Book of Multiphase Flow](book/README.md) as a phone-sized PDF, an offline interactive edition and a complete LaTeX project. Each platform archive and the examples ZIP also include all three files.
+- Build both editions from one manuscript. Recompute the four figures and six schedule comparisons with the release binary, recompile the extracted LaTeX project, and check both interactive experiments in desktop and phone layouts.
+- Require the book checks in CI and include all nine release downloads in `SHA256SUMS`. Solver equations, numerical tolerances and the Darcy source pin are unchanged. GPU and OPM Flow results are archived. Independent review and field qualification remain open.
+
 ## v1.0.0-rc.2
 
 - Ship the [17 worked examples](examples/usage/README.md), interactive HTML guide, executable notebook, Rust and Python examples and supporting cases in every platform archive. The guide, notebook and a source examples ZIP are also individual release assets covered by `SHA256SUMS`.

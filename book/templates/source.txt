@@ -1,0 +1,19 @@
+The Little Book of Multiphase Flow
+Rumbal @TAG@
+
+Extract the entire archive. From the directory containing book.tex, run
+    xelatex -no-shell-escape book.tex
+    xelatex -no-shell-escape book.tex
+or run
+    tectonic book.tex
+
+The text, contents, equations and captions are in book.tex. The cover is
+provided as PDF and SVG. All four figures are vector PDFs. The monospace
+typeface is Latin Modern Mono, included with TeX Live and Tectonic.
+
+Linux Libertine and Linux Biolinum by Philipp H. Poll, 2003–2012, are
+included under the SIL Open Font License 1.1. See fonts/OFL.txt and
+fonts/LICENCE.txt. GitHub links require private repository access.
+
+To change the book in Rumbal, edit book/manuscript.md and rebuild both
+editions following book/README.md in the source checkout.

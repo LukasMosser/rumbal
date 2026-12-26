@@ -4,3 +4,12 @@
 .github/workflows/*.lock.yml linguist-generated=true
 native/vendor/darcy/** linguist-vendored=true
 examples/usage/index.html linguist-generated=true
+
+book/*.pdf binary
+book/**/*.pdf binary
+book/fonts/*.otf binary
+book/source.zip binary
+book/index.html linguist-generated=true
+book/book.tex linguist-generated=true
+book/figures/*.pdf linguist-generated=true
+book/fonts/** linguist-vendored=true
