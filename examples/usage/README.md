@@ -4,6 +4,8 @@
 
 Starting with v1.0.0-rc.2, each [platform archive](https://github.com/LukasMosser/rumbal/releases) includes this walkthrough and both CPU executables. Extract the archive and open `examples/usage/index.html` in a browser. The guide works offline. Expand each case to inspect the original input and the full CPU report. Model notes link to the matching release tag.
 
+Starting with v1.0.0-rc.3, the same archive includes [The Little Book of Multiphase Flow](../../book/book.pdf), its [interactive edition](../../book/index.html) and the [LaTeX source](../../book/source.zip). Section 7.2 compares the two separator pressure schedules in `production`.
+
 ## Choose a starting point
 
 | Question | Examples |

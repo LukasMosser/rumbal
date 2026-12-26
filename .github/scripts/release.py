@@ -22,9 +22,20 @@ TARGETS = {
 }
 GUIDE = "examples/usage/index.html"
 NOTEBOOK = "examples/usage/Rumbal.ipynb"
+BOOK_PDF = "book/book.pdf"
+BOOK_HTML = "book/index.html"
+BOOK_SOURCE = "book/source.zip"
+BOOK_FILES = (BOOK_PDF, BOOK_HTML, BOOK_SOURCE)
+BOOK_INPUTS = {
+    "book.tex", "art/cover.pdf", "fonts/OFL.txt",
+    "fonts/LinLibertine_R.otf", "fonts/LinLibertine_RI.otf", "fonts/LinLibertine_RB.otf",
+    "fonts/LinBiolinum_R.otf", "fonts/LinBiolinum_RI.otf",
+    "figures/gas.pdf", "figures/surveys.pdf", "figures/schedule.pdf", "figures/cumulative.pdf",
+}
 # Include the two Rust crates and the pinned Darcy source so that the Rust
 # examples and optional replay adapters can be built outside a checkout.
 SOURCE_PATHS = (
+    *BOOK_FILES, "book/README.md",
     "examples/", "Cargo.toml", "Cargo.lock", "src/", "native/", "python/rumbal/*.py",
     "CHANGELOG.md", "docs/*.md", "bench/qualification/*.py", "bench/native/cases/",
     "bench/native/cases.py", "bench/native/compare.py", "bench/production/cases.py",
@@ -37,16 +48,35 @@ def output(*cmd):
     return subprocess.check_output(cmd, cwd=ROOT, text=True).strip()
 
 
-def sources():
+def verify_book(root, tag):
+    """Reject incomplete or stale editions before any platform packages are made."""
+    pdf = (root / BOOK_PDF).read_bytes()
+    if not pdf.startswith(b"%PDF-") or not pdf.rstrip().endswith(b"%%EOF"):
+        raise ValueError(f"invalid {BOOK_PDF}")
+    # Match the closing delimiter too, so rc.30 cannot satisfy a check for rc.3.
+    link = f"/releases/tag/{tag}".encode()
+    if link + b'"' not in (root / BOOK_HTML).read_bytes():
+        raise ValueError(f"{BOOK_HTML} does not reference release {tag}")
+    with zipfile.ZipFile(root / BOOK_SOURCE) as source:
+        files = {item.filename for item in source.infolist() if item.file_size}
+        missing = BOOK_INPUTS - files
+        if missing or len(files) != len(source.infolist()) or source.testzip():
+            raise ValueError(f"invalid {BOOK_SOURCE} or missing inputs: {sorted(missing)}")
+        if link + b"}" not in source.read("book.tex"):
+            raise ValueError(f"book.tex does not reference release {tag}")
+
+
+def sources(tag):
     files = output("git", "ls-files", "--", *SOURCE_PATHS).splitlines()
-    required = {GUIDE, NOTEBOOK, "examples/usage/examples.py", "examples/usage/main.rs",
+    required = {*BOOK_FILES, GUIDE, NOTEBOOK, "examples/usage/examples.py", "examples/usage/main.rs",
                 "examples/usage/README.md", "examples/sweep.py", "examples/native_optimizer.py"}
     if not required.issubset(files):
-        raise ValueError(f"missing tracked examples: {sorted(required.difference(files))}")
+        raise ValueError(f"missing tracked release files: {sorted(required.difference(files))}")
     for name in files:
         path = ROOT / name
         if path.is_symlink() or not path.is_file() or not path.resolve().is_relative_to(ROOT):
             raise ValueError(f"invalid release source {name}")
+    verify_book(ROOT, tag)
     return files
 
 
@@ -57,15 +87,26 @@ def verify_sources(root, files):
             raise ValueError(f"missing or changed file in extracted archive: {name}")
 
 
+def companion_copies(tag):
+    return {
+        f"rumbal-{tag}-guide.html": GUIDE,
+        f"rumbal-{tag}.ipynb": NOTEBOOK,
+        f"rumbal-{tag}-book.pdf": BOOK_PDF,
+        f"rumbal-{tag}-book.html": BOOK_HTML,
+        f"rumbal-{tag}-book-source.zip": BOOK_SOURCE,
+    }
+
+
 def companion_names(tag):
-    return (f"rumbal-{tag}-examples.zip", f"rumbal-{tag}-guide.html", f"rumbal-{tag}.ipynb")
+    return (f"rumbal-{tag}-examples.zip", *companion_copies(tag))
 
 
 def companions(folder, tag):
     """Build the same platform-independent downloads once per release."""
     folder.mkdir(parents=True, exist_ok=True)
-    bundle, guide, notebook = companion_names(tag)
-    files = sources()
+    bundle = companion_names(tag)[0]
+    copies = companion_copies(tag)
+    files = sources(tag)
     prefix = Path(bundle).stem
     with zipfile.ZipFile(folder / bundle, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         for name in files:
@@ -74,9 +115,9 @@ def companions(folder, tag):
     with tempfile.TemporaryDirectory() as tmp:
         shutil.unpack_archive(folder / bundle, tmp)
         verify_sources(Path(tmp) / prefix, files)
-    shutil.copyfile(ROOT / GUIDE, folder / guide)
-    shutil.copyfile(ROOT / NOTEBOOK, folder / notebook)
-    print("Verified", bundle, "and copied", guide, notebook)
+    for name, source in copies.items():
+        shutil.copyfile(ROOT / source, folder / name)
+    print("Verified", bundle, "and copied", *copies)
 
 
 def validate_tag(tag, version):
@@ -165,7 +206,7 @@ def package(tag):
         shutil.copy2(ROOT / "target/release" / exe, root / "bin" / exe)
         adapter = exe.replace("rumbal", "rumbal-darcy")
         shutil.copy2(ROOT / "target/release" / adapter, root / "bin" / adapter)
-        files = sources()
+        files = sources(tag)
         for path in files:
             (root / path).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / path, root / path)
@@ -191,13 +232,18 @@ def checksums(folder, tag):
     archives = [f"rumbal-{tag}-{target}.{ext}" for target, ext in TARGETS.items()]
     expected = sorted([*archives, *companion_names(tag)])
     if sorted(p.name for p in folder.iterdir()) != expected:
-        raise ValueError("expected three platform archives, examples ZIP, guide and notebook")
+        raise ValueError("expected three platform archives, examples ZIP, guide, notebook "
+                         "and all three book downloads")
+    copies = companion_copies(tag)
     lines = []
     for name in expected:
         path = folder / name
         if path.is_symlink() or not path.is_file() or not path.stat().st_size:
             raise ValueError(f"invalid release asset {name}")
-        lines.append(hashlib.sha256(path.read_bytes()).hexdigest() + "  " + name + "\n")
+        data = path.read_bytes()
+        if name in copies and data != (ROOT / copies[name]).read_bytes():
+            raise ValueError(f"release asset differs from tested file: {name}")
+        lines.append(hashlib.sha256(data).hexdigest() + "  " + name + "\n")
     (folder / "SHA256SUMS").write_bytes("".join(lines).encode("ascii"))
 
 

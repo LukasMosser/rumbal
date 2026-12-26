@@ -1,7 +1,7 @@
 [package]
 name = "rumbal-darcy"
 edition = "2021"
-version = "1.0.0-rc.2"
+version = "1.0.0-rc.3"
 publish = false
 description = "In-process Rumbal and Darcy production forecasts"
 

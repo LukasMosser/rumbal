@@ -22,6 +22,11 @@ env:
   CARGO_INCREMENTAL: '0'
 
 jobs:
+  book:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/book.yml
+
   quality:
     name: Formatting, lint and automation
     runs-on: ubuntu-24.04
@@ -199,18 +204,20 @@ jobs:
 
   required:
     name: Required checks
-    needs: [quality, tests, native]
+    needs: [quality, tests, native, book]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
       - name: Require every dependency to succeed
         env:
+          BOOK: ${{ needs.book.result }}
           QUALITY: ${{ needs.quality.result }}
           TESTS: ${{ needs.tests.result }}
           NATIVE: ${{ needs.native.result }}
         run: |
           echo "Quality $QUALITY, solver matrix $TESTS"
+          test "$BOOK" = success
           test "$QUALITY" = success
           test "$TESTS" = success
           test "$NATIVE" = success

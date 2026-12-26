@@ -15,7 +15,7 @@ verification:
       - any-glob-to-any-file: ['bench/**', 'tests/**', 'native/tests/**']
 documentation:
   - changed-files:
-      - any-glob-to-any-file: ['docs/**', '*.md']
+      - any-glob-to-any-file: ['docs/**', 'book/**', '*.md']
 ci:
   - changed-files:
       - any-glob-to-any-file: ['.github/**', '.gitattributes']

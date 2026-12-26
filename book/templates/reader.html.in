@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The Little Book of Multiphase Flow · Rumbal</title>
+<!-- {copyright} -->
+<style>{fonts}{css}</style></head>
+<body><main>
+<header class="cover" id="cover">
+<a href="#toc" aria-label="The Little Book of Multiphase Flow. Open the contents"><h1>The Little Book<span>of</span>Multiphase Flow</h1></a>
+<div class="imprint">Rumbal</div>
+<a class="diagram" href="#sep" aria-label="Go to the two-well experiment">{cover}</a>
+<a class="edition" href="#toc">{tag}</a>
+</header>
+<div class="inside"><em>Coupled Modeling of Multiphase Flow in Subsurface Reservoirs and Surface Production Networks</em>
+<p>The cover illustrates the three communicating tanks and the two production wells connected to a common separator considered in <a href="#sep">Section 7.2</a>.</p>
+<p>The numerical examples correspond to <a href="https://github.com/LukasMosser/rumbal/releases/tag/{tag}">Rumbal {tag}</a>. The implementation remains a release candidate.</p>
+<p>We may vary the cumulative production in <a href="#figgas">Figure 3.1</a> and the time step in <a href="#figschedule">Figure 7.1</a>.</p></div>
+{nav}
+<section id="abstract"><h2 class="front">Abstract</h2><p>{abstract}</p></section>
+{booktext}
+<a class="return" href="#toc" hidden id="back">Contents</a>
+</main><script>{script}</script></body></html>

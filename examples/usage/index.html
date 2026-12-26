@@ -77,7 +77,7 @@ section{break-before:page}
 <h3>More interfaces</h3><a href="#extra">Rust, replay and CUDA</a></nav>
 <article>
 <section id="start">
-<small>Worked examples &nbsp; / &nbsp; v1.0.0-rc.2</small>
+<small>Worked examples &nbsp; / &nbsp; v1.0.0-rc.3</small>
 <h1>From tank pressure to production decisions</h1>
 <aside>Start with <a href="#production">production</a> to see how a separator setting affects two wells. Explore all 15 standalone models, a thermal variant and native Darcy.</aside>
 <p>Run the setup once, then choose any case. Each section validates a synthetic input, runs the solver and extracts engineering results. The thermal and isothermal traverses share the multiphase_lift model. The Darcy waterflood uses a second executable and a reservoir deck.</p><p>Use Python 3.10 or later. An extracted platform archive already contains both CPU executables. Open examples/usage/Rumbal.ipynb in Jupyter or run the Python script from the archive root. If the notebook or script is elsewhere, set RUMBAL_ROOT to the absolute path of the extracted archive or matching source checkout before starting Python.</p><p>The JSON interface uses absolute pressures in Pa, time in seconds and rates per second. Sm³ means standard cubic metres on the case’s component basis. One day is 86,400 seconds and one MPa is 1,000,000 Pa. The Darcy deck uses FIELD units and its adapter reports SI.</p><p>These are reproducible synthetic checks. Independent field qualification remains open.</p>
@@ -168,7 +168,7 @@ for a, b in zip(real["rows"], ideal["rows"], strict=True):
 </details>
 <details><summary>Full JSON report for the original input</summary><div class="box report"><pre>{
  "schema_version": 1,
- "engine_version": "1.0.0-rc.2",
+ "engine_version": "1.0.0-rc.3",
  "kind": "gas",
  "initial_p_over_z_pa": 20000000.0,
  "max_abs_relative_balance_error": 1.1102230246251565e-16,
@@ -216,7 +216,7 @@ for a, b in zip(real["rows"], ideal["rows"], strict=True):
  ]
 }</pre><button type="button" aria-label="Copy to clipboard">Copy</button></div>
 </details>
-<p><a href="https://github.com/LukasMosser/rumbal/blob/v1.0.0-rc.2/docs/gas.md">Derivation and limits ↗</a></p></section>
+<p><a href="https://github.com/LukasMosser/rumbal/blob/v1.0.0-rc.3/docs/gas.md">Derivation and limits ↗</a></p></section>
 <section id="gas_history"><small>02 &nbsp; / &nbsp; gas_history</small><h2>Estimate gas initially in place</h2><p>Fit a straight line to pressure divided by Z versus cumulative gas production. The production-axis intercept estimates initial gas in this closed, volumetric example.</p>
 <h4>Command line · platform archive</h4><div class="box code"><pre>bin/rumbal validate examples/gas_history.json
 bin/rumbal run examples/gas_history.json</pre><button type="button" aria-label="Copy to clipboard">Copy</button></div>
@@ -243,7 +243,7 @@ R²                      0.99800</pre><button type="button" aria-label="Copy to 
 </details>
 <details><summary>Full JSON report for the original input</summary><div class="box report"><pre>{
  "schema_version": 1,
- "engine_version": "1.0.0-rc.2",
+ "engine_version": "1.0.0-rc.3",
  "kind": "gas_history",
  "estimated_initial_gas_sm3": 100000000.00000003,
  "intercept_pa": 20000000.0,
@@ -278,7 +278,7 @@ R²                      0.99800</pre><button type="button" aria-label="Copy to 
  ]
 }</pre><button type="button" aria-label="Copy to clipboard">Copy</button></div>
 </details>
-<p><a href="https://github.com/LukasMosser/rumbal/blob/v1.0.0-rc.2/docs/gas.md">Derivation and limits ↗</a></p></section>
+<p><a href="https://github.com/LukasMosser/rumbal/blob/v1.0.0-rc.3/docs/gas.md">Derivation and limits ↗</a></p></section>
 <section id="oil_balance"><small>03 &nbsp; / &nbsp; oil_balance</small><h2>Audit a material-balance survey</h2><p>At the measured pressure of 15 MPa, compare underground withdrawal with expansion and aquifer support. The survey supplies pressure. Use black_oil to predict it.</p>
 <h4>Command line · platform archive</h4><div class="box code"><pre>bin/rumbal validate examples/oil_balance.json
 bin/rumbal run examples/oil_balance.json</pre><button type="button" aria-label="Copy to clipboard">Copy</button></div>
@@ -326,7 +326,7 @@ balance_error_m3                   0.00 m³</pre><button type="button" aria-labe
 </details>
 <details><summary>Full JSON report for the original input</summary><div class="box report"><pre>{
  "schema_version": 1,
- "engine_version": "1.0.0-rc.2",
+ "engine_version": "1.0.0-rc.3",
  "kind": "oil_balance",
  "initial_pore_volume_m3": 2000.0,
  "gas_cap_ratio": 0.25,
@@ -355,7 +355,7 @@ balance_error_m3                   0.00 m³</pre><button type="button" aria-labe
  ]
 }</pre><button type="button" aria-label="Copy to clipboard">Copy</button></div>
 </details>
-<p><a href="https://github.com/LukasMosser/rumbal/blob/v1.0.0-rc.2/docs/oil-balance.md">Derivation and limits ↗</a></p></section>
+<p><a href="https://github.com/LukasMosser/rumbal/blob/v1.0.0-rc.3/docs/oil-balance.md">Derivation and limits ↗</a></p></section>
 <section id="black_oil"><small>04 &nbsp; / &nbsp; black_oil</small><h2>Forecast a three-phase tank</h2><p>Produce oil and gas while injecting water for ten days. Read the initial state and subsequent equilibria. Check the oil, water and gas inventories independently.</p>
 <h4>Command line · platform archive</h4><div class="box code"><pre>bin/rumbal validate examples/black_oil.json
 bin/rumbal run examples/black_oil.json</pre><button type="button" aria-label="Copy to clipboard">Copy</button></div>
@@ -434,7 +434,7 @@ gas absolute balance error &lt; 1e-6 Sm³</pre><button type="button" aria-label=
 </details>
 <details><summary>Full JSON report for the original input</summary><div class="box report"><pre>{
  "schema_version": 1,
- "engine_version": "1.0.0-rc.2",
+ "engine_version": "1.0.0-rc.3",
  "kind": "black_oil",
  "states": [
   {
@@ -990,7 +990,7 @@ gas absolute balance error &lt; 1e-6 Sm³</pre><button type="button" aria-label=
  ]
 }</pre><button type="button" aria-label="Copy to clipboard">Copy</button></div>
 </details>
-<p><a href="https://github.com/LukasMosser/rumbal/blob/v1.0.0-rc.2/docs/tank.md">Derivation and limits ↗</a></p></section>
+<p><a href="https://github.com/LukasMosser/rumbal/blob/v1.0.0-rc.3/docs/tank.md">Derivation and limits ↗</a></p></section>
 <section id="connected_black_oil"><small>05 &nbsp; / &nbsp; connected_black_oil</small><h2>Track communication and aquifer influx</h2><p>Produce from the west tank for five days, then shut the producer. The east tank remains connected to a finite aquifer. Inspect the pressures and cumulative water supplied by the aquifer.</p>
 <h4>Command line · platform archive</h4><div class="box code"><pre>bin/rumbal validate examples/connected_black_oil.json
 bin/rumbal run examples/connected_black_oil.json</pre><button type="button" aria-label="Copy to clipboard">Copy</button></div>
@@ -1099,7 +1099,7 @@ Oil transfer from east to west  24.12 Sm³</pre><button type="button" aria-label
 </details>
 <details><summary>Full JSON report for the original input</summary><div class="box report"><pre>{
  "schema_version": 1,
- "engine_version": "1.0.0-rc.2",
+ "engine_version": "1.0.0-rc.3",
  "kind": "connected_black_oil",
  "states": [
   {
@@ -3008,7 +3008,7 @@ Oil transfer from east to west  24.12 Sm³</pre><button type="button" aria-label
  ]
 }</pre><button type="button" aria-label="Copy to clipboard">Copy</button></div>
 </details>
-<p><a href="https://github.com/LukasMosser/rumbal/blob/v1.0.0-rc.2/docs/connected.md">Derivation and limits ↗</a></p></section>
+<p><a href="https://github.com/LukasMosser/rumbal/blob/v1.0.0-rc.3/docs/connected.md">Derivation and limits ↗</a></p></section>
 <section id="lift"><small>06 &nbsp; / &nbsp; lift</small><h2>Calculate tubing pressure at a fixed rate</h2><p>Move 0.01 m³/s of liquid through 1,800 m of pipe with 1,500 m of rise. Separate the static head from friction to see the pressure required at the inlet.</p>
 <h4>Command line · platform archive</h4><div class="box code"><pre>bin/rumbal validate examples/lift.json
 bin/rumbal run examples/lift.json</pre><button type="button" aria-label="Copy to clipboard">Copy</button></div>
@@ -3034,7 +3034,7 @@ inlet_pressure_pa   15.155 MPa</pre><button type="button" aria-label="Copy to cl
 </details>
 <details><summary>Full JSON report for the original input</summary><div class="box report"><pre>{
  "schema_version": 1,
- "engine_version": "1.0.0-rc.2",
+ "engine_version": "1.0.0-rc.3",
  "kind": "lift",
  "inlet_pressure_pa": 15154836.14800447,
  "static_head_pa": 12503478.75,
@@ -3044,7 +3044,7 @@ inlet_pressure_pa   15.155 MPa</pre><button type="button" aria-label="Copy to cl
  "slope_pa_s_m3": 118770650.26470006
 }</pre><button type="button" aria-label="Copy to clipboard">Copy</button></div>
 </details>
-<p><a href="https://github.com/LukasMosser/rumbal/blob/v1.0.0-rc.2/docs/liquid.md">Derivation and limits ↗</a></p></section>
+<p><a href="https://github.com/LukasMosser/rumbal/blob/v1.0.0-rc.3/docs/liquid.md">Derivation and limits ↗</a></p></section>
 <section id="well"><small>07 &nbsp; / &nbsp; well</small><h2>Find the flowing operating point</h2><p>Set reservoir pressure to 21 MPa and vary the outlet pressure. The solver matches inflow to tubing lift. Check the flowing flag because the requested backpressure may stop production.</p>
 <h4>Command line · platform archive</h4><div class="box code"><pre>bin/rumbal validate examples/well.json
 bin/rumbal run examples/well.json</pre><button type="button" aria-label="Copy to clipboard">Copy</button></div>
@@ -3073,7 +3073,7 @@ for p in (2, 5, 9):
 </details>
 <details><summary>Full JSON report for the original input</summary><div class="box report"><pre>{
  "schema_version": 1,
- "engine_version": "1.0.0-rc.2",
+ "engine_version": "1.0.0-rc.3",
  "kind": "well",
  "flowing": true,
  "rate_m3_s": 0.01135098566581518,
@@ -3082,7 +3082,7 @@ for p in (2, 5, 9):
  "drawdown_pa": 5675492.83290759
 }</pre><button type="button" aria-label="Copy to clipboard">Copy</button></div>
 </details>
-<p><a href="https://github.com/LukasMosser/rumbal/blob/v1.0.0-rc.2/docs/liquid.md">Derivation and limits ↗</a></p></section>
+<p><a href="https://github.com/LukasMosser/rumbal/blob/v1.0.0-rc.3/docs/liquid.md">Derivation and limits ↗</a></p></section>
 <section id="multiphase_lift"><small>08 &nbsp; / &nbsp; multiphase_lift</small><h2>Calculate a multiphase pressure traverse</h2><p>Specify standard component rates and the downstream pressure. Inspect how local phase volumes change along the 2,200 m pipe. Gas holdup is a local volume fraction.</p>
 <h4>Command line · platform archive</h4><div class="box code"><pre>bin/rumbal validate examples/multiphase_lift.json
 bin/rumbal run examples/multiphase_lift.json</pre><button type="button" aria-label="Copy to clipboard">Copy</button></div>
@@ -3160,7 +3160,7 @@ Required inlet  18.069 MPa</pre><button type="button" aria-label="Copy to clipbo
 </details>
 <details><summary>Full JSON report for the original input</summary><div class="box report"><pre>{
  "schema_version": 1,
- "engine_version": "1.0.0-rc.2",
+ "engine_version": "1.0.0-rc.3",
  "kind": "multiphase_lift",
  "inlet_pressure_pa": 18069050.998650193,
  "outlet_pressure_pa": 5000000.0,
@@ -4263,7 +4263,7 @@ Required inlet  18.069 MPa</pre><button type="button" aria-label="Copy to clipbo
  ]
 }</pre><button type="button" aria-label="Copy to clipboard">Copy</button></div>
 </details>
-<p><a href="https://github.com/LukasMosser/rumbal/blob/v1.0.0-rc.2/docs/traverse.md">Derivation and limits ↗</a></p></section>
+<p><a href="https://github.com/LukasMosser/rumbal/blob/v1.0.0-rc.3/docs/traverse.md">Derivation and limits ↗</a></p></section>
 <section id="thermal_lift"><small>09 &nbsp; / &nbsp; thermal_lift</small><h2>Add heat transfer and gas slip</h2><p>This is a second multiphase_lift case. A 345 K inlet exchanges heat with a 285 K environment. Compare the original heat transfer coefficient with an insulated pipe while keeping the same flow case.</p>
 <h4>Command line · platform archive</h4><div class="box code"><pre>bin/rumbal validate examples/thermal_lift.json
 bin/rumbal run examples/thermal_lift.json</pre><button type="button" aria-label="Copy to clipboard">Copy</button></div>
@@ -4334,7 +4334,7 @@ U= 0 W/(m² K)    outlet 345.00 K    loss 0.00 kW</pre><button type="button" ari
 </details>
 <details><summary>Full JSON report for the original input</summary><div class="box report"><pre>{
  "schema_version": 1,
- "engine_version": "1.0.0-rc.2",
+ "engine_version": "1.0.0-rc.3",
  "kind": "multiphase_lift",
  "inlet_pressure_pa": 6163387.169363544,
  "outlet_pressure_pa": 1000000.0,
@@ -6564,7 +6564,7 @@ U= 0 W/(m² K)    outlet 345.00 K    loss 0.00 kW</pre><button type="button" ari
  ]
 }</pre><button type="button" aria-label="Copy to clipboard">Copy</button></div>
 </details>
-<p><a href="https://github.com/LukasMosser/rumbal/blob/v1.0.0-rc.2/docs/traverse.md">Derivation and limits ↗</a></p></section>
+<p><a href="https://github.com/LukasMosser/rumbal/blob/v1.0.0-rc.3/docs/traverse.md">Derivation and limits ↗</a></p></section>
 <section id="completion_rates"><small>10 &nbsp; / &nbsp; completion_rates</small><h2>Allocate standard component rates</h2><p>Use completion pressure, saturation, connection factor and bottomhole pressure to calculate the individual rates for two producers. The gas component includes dissolved gas.</p>
 <h4>Command line · platform archive</h4><div class="box code"><pre>bin/rumbal validate examples/completion_rates.json
 bin/rumbal run examples/completion_rates.json</pre><button type="button" aria-label="Copy to clipboard">Copy</button></div>
@@ -6780,7 +6780,7 @@ P2        20.43           9.80     43608.68</pre><button type="button" aria-labe
 </details>
 <details><summary>Full JSON report for the original input</summary><div class="box report"><pre>{
  "schema_version": 1,
- "engine_version": "1.0.0-rc.2",
+ "engine_version": "1.0.0-rc.3",
  "kind": "completion_rates",
  "rates_sm3_s": {
   "P1": {
@@ -6796,7 +6796,7 @@ P2        20.43           9.80     43608.68</pre><button type="button" aria-labe
  }
 }</pre><button type="button" aria-label="Copy to clipboard">Copy</button></div>
 </details>
-<p><a href="https://github.com/LukasMosser/rumbal/blob/v1.0.0-rc.2/docs/darcy-production.md">Derivation and limits ↗</a></p></section>
+<p><a href="https://github.com/LukasMosser/rumbal/blob/v1.0.0-rc.3/docs/darcy-production.md">Derivation and limits ↗</a></p></section>
 <section id="network"><small>11 &nbsp; / &nbsp; network</small><h2>Forecast a single-liquid network</h2><p>Two wells share a manifold and an export line. Follow seven days of operation with a pressure change and a change in fluid supply. Export is a cumulative liquid volume.</p>
 <h4>Command line · platform archive</h4><div class="box code"><pre>bin/rumbal validate examples/network.json
 bin/rumbal run examples/network.json</pre><button type="button" aria-label="Copy to clipboard">Copy</button></div>
@@ -6851,7 +6851,7 @@ Final absolute balance error &lt; 1e-6 m³</pre><button type="button" aria-label
 </details>
 <details><summary>Full JSON report for the original input</summary><div class="box report"><pre>{
  "schema_version": 1,
- "engine_version": "1.0.0-rc.2",
+ "engine_version": "1.0.0-rc.3",
  "kind": "network",
  "states": [
   {
@@ -7057,7 +7057,7 @@ Final absolute balance error &lt; 1e-6 m³</pre><button type="button" aria-label
  ]
 }</pre><button type="button" aria-label="Copy to clipboard">Copy</button></div>
 </details>
-<p><a href="https://github.com/LukasMosser/rumbal/blob/v1.0.0-rc.2/docs/network.md">Derivation and limits ↗</a></p></section>
+<p><a href="https://github.com/LukasMosser/rumbal/blob/v1.0.0-rc.3/docs/network.md">Derivation and limits ↗</a></p></section>
 <section id="gathering"><small>12 &nbsp; / &nbsp; gathering</small><h2>Combine well streams and flash a separator</h2><p>Use two known inlet streams and set the separator to 5 MPa. Calculate manifold backpressure and trace the oil component into both the liquid oil and gas outlets.</p>
 <h4>Command line · platform archive</h4><div class="box code"><pre>bin/rumbal validate examples/gathering.json
 bin/rumbal run examples/gathering.json</pre><button type="button" aria-label="Copy to clipboard">Copy</button></div>
@@ -7148,7 +7148,7 @@ Oil in gas       51.84 Sm³/d</pre><button type="button" aria-label="Copy to cli
 </details>
 <details><summary>Full JSON report for the original input</summary><div class="box report"><pre>{
  "schema_version": 1,
- "engine_version": "1.0.0-rc.2",
+ "engine_version": "1.0.0-rc.3",
  "kind": "gathering",
  "pressures_pa": {
   "W1": 14876784.951548489,
@@ -8717,7 +8717,7 @@ Oil in gas       51.84 Sm³/d</pre><button type="button" aria-label="Copy to cli
  "max_abs_pressure_error_pa": 2.8455133360694163e-08
 }</pre><button type="button" aria-label="Copy to clipboard">Copy</button></div>
 </details>
-<p><a href="https://github.com/LukasMosser/rumbal/blob/v1.0.0-rc.2/docs/gathering.md">Derivation and limits ↗</a></p></section>
+<p><a href="https://github.com/LukasMosser/rumbal/blob/v1.0.0-rc.3/docs/gathering.md">Derivation and limits ↗</a></p></section>
 <section id="surface"><small>13 &nbsp; / &nbsp; surface</small><h2>Inspect lift power and parallel flowlines</h2><p>Check the pump, gas-lift compressor and a regulated short branch. The regulator absorbs excess pressure when the branch reaches its 2 kg/s capacity.</p>
 <h4>Command line · platform archive</h4><div class="box code"><pre>bin/rumbal validate examples/surface.json
 bin/rumbal run examples/surface.json</pre><button type="button" aria-label="Copy to clipboard">Copy</button></div>
@@ -8823,7 +8823,7 @@ Short-branch regulator drop  44.885 kPa</pre><button type="button" aria-label="C
 </details>
 <details><summary>Full JSON report for the original input</summary><div class="box report"><pre>{
  "schema_version": 1,
- "engine_version": "1.0.0-rc.2",
+ "engine_version": "1.0.0-rc.3",
  "kind": "surface",
  "pressures_pa": {
   "W1": 8726735.055405926,
@@ -10568,7 +10568,7 @@ Short-branch regulator drop  44.885 kPa</pre><button type="button" aria-label="C
  "active_set_changes": 1
 }</pre><button type="button" aria-label="Copy to clipboard">Copy</button></div>
 </details>
-<p><a href="https://github.com/LukasMosser/rumbal/blob/v1.0.0-rc.2/docs/surface.md">Derivation and limits ↗</a></p></section>
+<p><a href="https://github.com/LukasMosser/rumbal/blob/v1.0.0-rc.3/docs/surface.md">Derivation and limits ↗</a></p></section>
 <section id="production"><small>14 &nbsp; / &nbsp; production</small><h2>Link separator pressure to reservoir production</h2><p>Three tanks feed two wells and a common separator. Compare the scheduled pressure increase on days 4–6 with a second run held at 3 MPa. Rerunning the same model separates the schedule effect from depletion.</p>
 <figure><figcaption>Field oil rate · Sm³/day</figcaption><svg viewBox="0 0 690 220" role="img" aria-label="Field oil rates for the scheduled and constant separator pressures."><rect x="276" y="14" width="248" height="164" fill="#f6e9d8"/><path d="M44 177H660" stroke="#dce3e2"/><text x="8" y="181">60</text><path d="M44 137H660" stroke="#dce3e2"/><text x="8" y="141">65</text><path d="M44 97H660" stroke="#dce3e2"/><text x="8" y="101">70</text><path d="M44 57H660" stroke="#dce3e2"/><text x="8" y="61">75</text><path d="M44 17H660" stroke="#dce3e2"/><text x="8" y="21">80</text><text x="64" y="203" text-anchor="middle">Day 1</text><text x="147" y="203" text-anchor="middle">Day 2</text><text x="230" y="203" text-anchor="middle">Day 3</text><text x="313" y="203" text-anchor="middle">Day 4</text><text x="396" y="203" text-anchor="middle">Day 5</text><text x="479" y="203" text-anchor="middle">Day 6</text><text x="562" y="203" text-anchor="middle">Day 7</text><text x="645" y="203" text-anchor="middle">Day 8</text><polyline fill="none" stroke-width="3" stroke="#7470b1" points="64,44.39 147,52.44 230,60.10 313,67.46 396,74.54 479,81.25 562,87.57 645,93.68"/><circle cx="64" cy="44.39" r="4.5" fill="#7470b1" stroke="white"><title>Constant 3 MPa · day 1 · 76.58 Sm³/day</title></circle><circle cx="147" cy="52.44" r="4.5" fill="#7470b1" stroke="white"><title>Constant 3 MPa · day 2 · 75.57 Sm³/day</title></circle><circle cx="230" cy="60.10" r="4.5" fill="#7470b1" stroke="white"><title>Constant 3 MPa · day 3 · 74.61 Sm³/day</title></circle><circle cx="313" cy="67.46" r="4.5" fill="#7470b1" stroke="white"><title>Constant 3 MPa · day 4 · 73.69 Sm³/day</title></circle><circle cx="396" cy="74.54" r="4.5" fill="#7470b1" stroke="white"><title>Constant 3 MPa · day 5 · 72.81 Sm³/day</title></circle><circle cx="479" cy="81.25" r="4.5" fill="#7470b1" stroke="white"><title>Constant 3 MPa · day 6 · 71.97 Sm³/day</title></circle><circle cx="562" cy="87.57" r="4.5" fill="#7470b1" stroke="white"><title>Constant 3 MPa · day 7 · 71.18 Sm³/day</title></circle><circle cx="645" cy="93.68" r="4.5" fill="#7470b1" stroke="white"><title>Constant 3 MPa · day 8 · 70.42 Sm³/day</title></circle><polyline fill="none" stroke-width="3" stroke="#006d5b" points="64,44.39 147,52.44 230,60.10 313,149.35 396,155.04 479,160.53 562,84.59 645,90.82"/><circle cx="64" cy="44.39" r="4.5" fill="#006d5b" stroke="white"><title>Scheduled · day 1 · 76.58 Sm³/day</title></circle><circle cx="147" cy="52.44" r="4.5" fill="#006d5b" stroke="white"><title>Scheduled · day 2 · 75.57 Sm³/day</title></circle><circle cx="230" cy="60.10" r="4.5" fill="#006d5b" stroke="white"><title>Scheduled · day 3 · 74.61 Sm³/day</title></circle><circle cx="313" cy="149.35" r="4.5" fill="#006d5b" stroke="white"><title>Scheduled · day 4 · 63.46 Sm³/day</title></circle><circle cx="396" cy="155.04" r="4.5" fill="#006d5b" stroke="white"><title>Scheduled · day 5 · 62.74 Sm³/day</title></circle><circle cx="479" cy="160.53" r="4.5" fill="#006d5b" stroke="white"><title>Scheduled · day 6 · 62.06 Sm³/day</title></circle><circle cx="562" cy="84.59" r="4.5" fill="#006d5b" stroke="white"><title>Scheduled · day 7 · 71.55 Sm³/day</title></circle><circle cx="645" cy="90.82" r="4.5" fill="#006d5b" stroke="white"><title>Scheduled · day 8 · 70.77 Sm³/day</title></circle></svg><span class="key">● Scheduled 3 → 5 → 3 MPa</span> &nbsp; <span class="flat">● Constant 3 MPa</span><p>Shading marks days 4–6. Holding at 3 MPa changed eight-day oil export by <b>+29.48 Sm³</b>.</p></figure><h4>Command line · platform archive</h4><div class="box code"><pre>bin/rumbal validate examples/production.json
 bin/rumbal run examples/production.json</pre><button type="button" aria-label="Copy to clipboard">Copy</button></div>
@@ -10950,7 +10950,7 @@ Difference  +29.48 Sm³</pre><button type="button" aria-label="Copy to clipboard
 </details>
 <details><summary>Full JSON report for the original input</summary><div class="box report"><pre>{
  "schema_version": 1,
- "engine_version": "1.0.0-rc.2",
+ "engine_version": "1.0.0-rc.3",
  "kind": "production",
  "initial": {
   "time_s": 0.0,
@@ -25965,7 +25965,7 @@ Difference  +29.48 Sm³</pre><button type="button" aria-label="Copy to clipboard
  ]
 }</pre><button type="button" aria-label="Copy to clipboard">Copy</button></div>
 </details>
-<p><a href="https://github.com/LukasMosser/rumbal/blob/v1.0.0-rc.2/docs/production.md">Derivation and limits ↗</a></p></section>
+<p><a href="https://github.com/LukasMosser/rumbal/blob/v1.0.0-rc.3/docs/production.md">Derivation and limits ↗</a></p></section>
 <section id="vertical_flood"><small>15 &nbsp; / &nbsp; vertical_flood</small><h2>Run a multi-completion Darcy waterflood</h2><p>Use the JSON controls and matching FIELD deck together. Read accepted half-day steps and the split between injector completions. The adapter reports SI values. This example uses CPU.</p>
 <h4>Command line · platform archive</h4><div class="box code"><pre>bin/rumbal-darcy validate bench/native/cases/vertical_flood.json bench/native/cases/vertical_flood.DATA --backend cpu
 bin/rumbal-darcy run bench/native/cases/vertical_flood.json bench/native/cases/vertical_flood.DATA --backend cpu</pre><button type="button" aria-label="Copy to clipboard">Copy</button></div>
@@ -26241,7 +26241,7 @@ END</pre><button type="button" aria-label="Copy to clipboard">Copy</button></div
 </details>
 <details><summary>Full JSON report for the original input</summary><div class="box report"><pre>{
  "schema_version": 1,
- "engine_version": "1.0.0-rc.2",
+ "engine_version": "1.0.0-rc.3",
  "kind": "native_production",
  "backend": "cpu",
  "initial": {
@@ -33182,7 +33182,7 @@ END</pre><button type="button" aria-label="Copy to clipboard">Copy</button></div
  ]
 }</pre><button type="button" aria-label="Copy to clipboard">Copy</button></div>
 </details>
-<p><a href="https://github.com/LukasMosser/rumbal/blob/v1.0.0-rc.2/docs/native.md">Derivation and limits ↗</a></p></section>
+<p><a href="https://github.com/LukasMosser/rumbal/blob/v1.0.0-rc.3/docs/native.md">Derivation and limits ↗</a></p></section>
 <section id="history_match"><small>16 &nbsp; / &nbsp; history_match</small><h2>Calibrate a model and propagate uncertainty</h2><p>Use three synthetic pressures to fit initial pressure and gas volume. Hold back the fourth observation, then estimate pressure at 70 million Sm³ of withdrawal. The standard error measures local parameter uncertainty.</p>
 <h4>Command line · platform archive</h4><div class="box code"><pre>bin/rumbal validate examples/history_match.json
 bin/rumbal run examples/history_match.json</pre><button type="button" aria-label="Copy to clipboard">Copy</button></div>
@@ -33231,7 +33231,7 @@ Standard error    0.333 MPa</pre><button type="button" aria-label="Copy to clipb
 </details>
 <details><summary>Full JSON report for the original input</summary><div class="box report"><pre>{
  "schema_version": 1,
- "engine_version": "1.0.0-rc.2",
+ "engine_version": "1.0.0-rc.3",
  "kind": "history_match",
  "fitted_model": {
   "cumulative_production_sm3": [
@@ -33308,7 +33308,7 @@ Standard error    0.333 MPa</pre><button type="button" aria-label="Copy to clipb
  ]
 }</pre><button type="button" aria-label="Copy to clipboard">Copy</button></div>
 </details>
-<p><a href="https://github.com/LukasMosser/rumbal/blob/v1.0.0-rc.2/docs/history.md">Derivation and limits ↗</a></p></section>
+<p><a href="https://github.com/LukasMosser/rumbal/blob/v1.0.0-rc.3/docs/history.md">Derivation and limits ↗</a></p></section>
 <section id="optimize"><small>17 &nbsp; / &nbsp; optimize</small><h2>Choose a schedule under uncertainty</h2><p>Compare six linked pressure and support choices over two scenarios. Distinguish capacity violations from failed solves. Inspect the best feasible choice and the worst scenario. Values use synthetic currency.</p>
 <h4>Command line · platform archive</h4><div class="box code"><pre>bin/rumbal validate examples/optimize.json
 bin/rumbal run examples/optimize.json</pre><button type="button" aria-label="Copy to clipboard">Copy</button></div>
@@ -33624,7 +33624,7 @@ Worst NPV     82,145.63</pre><button type="button" aria-label="Copy to clipboard
 </details>
 <details><summary>Full JSON report for the original input</summary><div class="box report"><pre>{
  "schema_version": 1,
- "engine_version": "1.0.0-rc.2",
+ "engine_version": "1.0.0-rc.3",
  "kind": "optimize",
  "outcome": "optimal",
  "objective": "expected_npv",
@@ -34789,7 +34789,7 @@ Worst NPV     82,145.63</pre><button type="button" aria-label="Copy to clipboard
  ]
 }</pre><button type="button" aria-label="Copy to clipboard">Copy</button></div>
 </details>
-<p><a href="https://github.com/LukasMosser/rumbal/blob/v1.0.0-rc.2/docs/integration.md">Derivation and limits ↗</a></p></section>
+<p><a href="https://github.com/LukasMosser/rumbal/blob/v1.0.0-rc.3/docs/integration.md">Derivation and limits ↗</a></p></section>
 
 <section id="extra">
 <small>Additional interfaces</small>

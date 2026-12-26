@@ -1,0 +1,71 @@
+\documentclass[11pt,oneside,openany]{book}
+\usepackage[paperwidth=80mm,paperheight=150mm,left=2.9mm,right=2.9mm,top=4.5mm,bottom=10mm,headheight=0pt,headsep=0pt,footskip=14pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx}
+\usepackage{fontspec}
+\setmainfont{LinLibertine_R.otf}[Path=fonts/,ItalicFont=LinLibertine_RI.otf,BoldFont=LinLibertine_RB.otf,Numbers=OldStyle,Ligatures=TeX]
+\setsansfont{LinBiolinum_R.otf}[Path=fonts/,ItalicFont=LinBiolinum_RI.otf,Numbers=OldStyle,Ligatures=TeX]
+\setmonofont[Scale=.87]{lmmono10-regular.otf}
+\usepackage[unicode,colorlinks=true,linkcolor=blue,urlcolor=blue,bookmarksnumbered=true,bookmarksopen=false,pdfstartview=Fit]{hyperref}
+\hypersetup{pdftitle={The Little Book of Multiphase Flow},pdfsubject={Coupled Modeling of Multiphase Flow in Subsurface Reservoirs and Surface Production Networks. Rumbal @TAG@}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{8pt plus 1pt minus 1pt}
+\setlength{\emergencystretch}{1.4em}
+\tolerance=2200
+\hyphenpenalty=275
+\clubpenalty=10000\widowpenalty=10000
+\displaywidowpenalty=8000
+\raggedbottom
+\makeatletter
+\def\ps@pocket{\def\@oddhead{}\def\@evenhead{}\def\@oddfoot{\hfil{\small\hyperref[toc]{\textcolor{black}{\thepage}}}\hfil}\let\@evenfoot\@oddfoot}
+\makeatother
+\pagestyle{pocket}
+\newcommand{\tightstart}{\begingroup\fontsize{10.4pt}{12.75pt}\selectfont\parskip=6pt plus .5pt minus .5pt}
+\newcommand{\tightstop}{\par\endgroup}
+\newcommand{\fronttitle}[1]{\vspace*{23pt}{\fontsize{24.88}{29}\selectfont\itshape #1\par}\vspace{26pt}}
+\newcommand{\halfpage}[3]{\clearpage\phantomsection\label{p#1}\pdfbookmark[0]{Part #1. #2}{part#1}\vspace*{127pt}
+{\centering\sffamily\fontsize{24.88}{30}\selectfont\scshape Part #1\par\vspace{13pt}#3\par}\clearpage}
+\newcommand{\openchapter}[3]{\clearpage\refstepcounter{chapter}\label{#1}\pdfbookmark[1]{\thechapter. #2}{ch\thechapter}\vspace*{25pt}
+{\raggedright\sffamily\itshape\fontsize{12}{14}\selectfont Chapter {\fontsize{16}{18}\selectfont\thechapter}\par
+\vspace{0pt}{\fontsize{24.88}{26}\selectfont #3\par}}\vspace{28pt}}
+\newcommand{\opensection}[3]{\refstepcounter{section}\label{#1}\pdfbookmark[2]{\thesection\space #2}{sec\thesection}
+{\raggedright\parindent=0pt\hangindent=31pt\sffamily\itshape\fontsize{14.4}{16}\selectfont\makebox[31pt][l]{\thesection}#3\par}\nobreak}
+\newcommand{\partline}[3]{\vspace{7pt}\noindent\hyperref[#1]{\textcolor{black}{\large\bfseries\makebox[19pt][l]{#2}#3}\hfill{\large\bfseries\pageref*{#1}}}\par}
+\newcommand{\chapline}[3]{\vspace{3pt}\noindent\hyperref[#1]{\textcolor{black}{\bfseries\makebox[19pt][l]{#2}#3}\hfill{\bfseries\pageref*{#1}}}\par}
+\newcommand{\secline}[3]{\noindent\hyperref[#1]{\textcolor{black}{\hspace{19pt}\makebox[24pt][l]{#2}#3\kern.3em\dotfill}\makebox[18pt][r]{\pageref*{#1}}}\par}
+\newcommand{\frontline}[2]{\vspace{4pt}\noindent\hyperref[#1]{\textcolor{black}{\large\bfseries #2}\hfill{\large\bfseries\pageref*{#1}}}\par}
+\newcommand{\plotfig}[3]{\begin{figure}[!htbp]\centering\includegraphics[width=\linewidth]{figures/#1.pdf}\par
+\vspace{2pt}\refstepcounter{figure}\label{#2}\noindent\begin{minipage}{\textwidth}\small\sloppy Figure \thefigure.\enspace\itshape #3\end{minipage}\end{figure}}
+\setlength{\textfloatsep}{11pt}\setlength{\intextsep}{10pt}
+\renewcommand{\topfraction}{.94}
+\renewcommand{\bottomfraction}{.85}
+\renewcommand{\textfraction}{.09}
+\begin{document}
+\setlength{\abovedisplayskip}{7pt plus 1pt minus 1pt}
+\setlength{\belowdisplayskip}{7pt plus 1pt minus 1pt}
+\setlength{\abovedisplayshortskip}{4pt}
+\setlength{\belowdisplayshortskip}{4pt}
+\thispagestyle{empty}
+\pdfbookmark[0]{The Little Book of Multiphase Flow}{cover}
+{\centering\parskip=0pt
+\vspace*{47pt}
+{\fontsize{20.74}{30.8}\selectfont The Little Book\\of\\Multiphase Flow\par}
+\vspace*{26pt}
+{\fontsize{12.5}{15}\selectfont Rumbal\par}
+\vspace*{49pt}
+\includegraphics[width=151pt]{art/cover.pdf}\par
+\vfill
+{\sffamily\large\addfontfeatures{Numbers=Lining} @TAG@\par}}
+\clearpage
+\thispagestyle{empty}
+\vspace*{\fill}
+\textit{Coupled Modeling of Multiphase Flow in Subsurface Reservoirs and Surface Production Networks}
+
+The cover illustrates the three communicating tanks and the two production wells connected to a common separator considered in \hyperref[sep]{Section 7.2}.
+
+The numerical examples correspond to \href{https://github.com/LukasMosser/rumbal/releases/tag/@TAG@}{Rumbal @TAG@}. The implementation remains a release candidate.
+
+The page numbers link to the \hyperref[toc]{contents}.
+\vspace*{\fill}
+\clearpage
+\phantomsection\label{toc}\pdfbookmark[0]{Contents}{contents}
+\fronttitle{Contents}

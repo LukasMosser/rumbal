@@ -14,8 +14,13 @@ Download your chosen files and `SHA256SUMS` from the same private GitHub Release
 
 Starting with v1.0.0-rc.2, **each platform archive contains everything needed to run the 17 Python examples** with Python 3.10 or later. Extract the archive and open `examples/usage/index.html` in a browser or `examples/usage/Rumbal.ipynb` in Jupyter. Run the setup cell before any individual case. The walkthrough README describes the optional Rust examples, the Darcy replay adapters and their build requirements.
 
+Starting with v1.0.0-rc.3, all three editions of *The Little Book of Multiphase Flow* are also in the `book/` directory of each platform archive and the examples ZIP.
+
 | Separate download | How to use it |
 | --- | --- |
+| `-book.pdf` | Read the pocket edition. Tap the page number to return to the contents. |
+| `-book.html` | Download and open locally for both interactive experiments. |
+| `-book-source.zip` | Extract the full LaTeX project, fonts and figures. Follow `README.txt` to compile it. |
 | `-guide.html` | Open locally to explore the inputs, full CPU reports, code and production chart offline. |
 | `.ipynb` | Set `RUMBAL_ROOT` to the absolute path of the matching extracted platform archive or built checkout before starting Jupyter. |
 | `-examples.zip` | Extract the examples, inputs and solver sources. Follow `examples/usage/README.md` to build the two executables with Cargo. This ZIP contains no prebuilt binaries. |
@@ -69,18 +74,18 @@ The numerical manifests stay separate from any independent sign-off.
 
 ## Prepare a release from a checkout
 
-1. Update the standalone package version in `Cargo.toml` and refresh its `Cargo.lock` with `cargo build --release`. Update the version in `native/Cargo.toml` too and refresh its lockfile with `cargo check --manifest-path native/Cargo.toml`. Build both release binaries, regenerate the versioned walkthrough with `python3 examples/usage/build.py`, review the changes and merge them into `main`.
+1. Update the standalone package version in `Cargo.toml` and refresh its `Cargo.lock` with `cargo build --release`. Update the version in `native/Cargo.toml` too and refresh its lockfile with `cargo check --manifest-path native/Cargo.toml`. Build both release binaries, regenerate the versioned walkthrough with `python3 examples/usage/build.py`, regenerate [the book](../book/README.md) with `python3 book/build.py --update`, review the changes and merge them into `main`.
 2. Wait for the **Verify** push run on that exact commit to succeed. The release workflow checks the latest matching run before building and again before handing off the archives. Pushes and pull requests never publish releases.
-3. As the private repository owner, open **Actions → Release → Run workflow** on `main`. Set `tag` to the exact version, for example `v1.0.0-rc.2`. The workflow publishes candidates as prereleases. Stable major versions from 1 onward are blocked pending an independently reviewed change with qualification evidence. Leave `publish` off for a rehearsal. Download the resulting `release-<attempt>` artifact within 14 days to inspect the three builds, companion downloads and their checksums.
+3. As the private repository owner, open **Actions → Release → Run workflow** on `main`. Set `tag` to the exact version, for example `v1.0.0-rc.3`. The workflow publishes candidates as prereleases. Stable major versions from 1 onward are blocked pending an independently reviewed change with qualification evidence. Leave `publish` off for a rehearsal. Download the resulting `release-<attempt>` artifact within 14 days to inspect the three builds, companion downloads and their checksums.
 4. To publish, first confirm that `main` still points at the reviewed commit. Start a new run with the same tag and **publish** selected. This builds and tests fresh archives and creates a private GitHub Release with automatically grouped notes. Nothing goes to crates.io or PyPI.
 
 For example, this command runs a rehearsal using the GitHub CLI. Replace the example version with the current package version.
 
 ```sh
-gh workflow run release.yml --ref main -f tag=v1.0.0-rc.2 -f publish=false
+gh workflow run release.yml --ref main -f tag=v1.0.0-rc.3 -f publish=false
 ```
 
-To test locally on a supported host, run the two release builds, `python3 examples/usage/build.py --check`, `python3 .github/scripts/release.py package` and `python3 .github/scripts/release.py companions`. The packager extracts each archive and compares its sources with the checkout. For the platform packages it also verifies the binary version, runs both audits, compares the 17 Python results with the notebook and exercises the separator sweep and CPU optimizer. The black-oil final pressure must be within one pascal of 15 MPa. Release assembly requires all six downloads before generating checksums.
+To test locally on a supported host, run both release builds, `python3 book/build.py --check`, `python3 .github/scripts/check_book.py target/book/index.html`, `python3 examples/usage/build.py --check`, `python3 .github/scripts/release.py package` and `python3 .github/scripts/release.py companions`. The packager extracts each archive and compares its sources with the checkout. For the platform packages it also verifies the binary version, runs both audits, compares the 17 Python results with the notebook and exercises the separator sweep and CPU optimizer. The black-oil final pressure must be within one pascal of 15 MPa. Release assembly requires all nine downloads before generating checksums.
 
 ## Recovery
 
