@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Black-oil tank verification · Rumbal and Darcy</title>
+<style>
+:root {--ink:#183647; --muted:#506674; --rule:#d6e2e5; --sea:#006f69; --amber:#b55518}
+* {box-sizing:border-box}
+body {margin:auto; max-width:1120px; padding:30px clamp(14px,4vw,48px); color:var(--ink);
+  font:15px/1.5 system-ui,sans-serif; font-variant-numeric:tabular-nums}
+header,.bar,.step,.legend {display:flex; align-items:center; gap:14px; flex-wrap:wrap}
+header,.bar {justify-content:space-between}
+h1,h2,p {margin:0} h1 {font-size:clamp(24px,4vw,33px); letter-spacing:-.035em}
+h2 {font-size:20px;letter-spacing:-.02em} .eyebrow {font-weight:700;font-size:12px;letter-spacing:.1em;color:var(--sea)}
+p,.legend {color:var(--muted); font-size:14px}
+#score {color:var(--sea);font-weight:650} #score.fail,#fail {color:#ae2913}
+#overview {margin:10px 0 22px}
+.controls {padding:16px 0; border-block:1px solid var(--rule);display:flex;flex-wrap:wrap;gap:14px;align-items:end}
+.controls label {flex:1 1 210px; font-size:13px;font-weight:650}
+select,button {font:inherit;font-size:15px;font-weight:500;color:inherit;background:white;
+  border:1px solid #98adb7; padding:8px; border-radius:5px; min-height:42px;cursor:pointer}
+select {display:block;margin-top:4px;width:100%}
+button:not(:disabled):hover {background:#ebf6f4}
+button:disabled {opacity:.4;cursor:default}
+:focus-visible {outline:3px solid #057eb7;outline-offset:3px}
+.bar {margin:20px 0 6px} .legend span {display:flex;align-items:center;gap:7px}
+.line:before,.dot:before {display:inline-block;content:"";width:25px;border-top:3px solid var(--sea)}
+.dot:before {width:9px;height:9px;border:2px solid var(--amber);border-radius:50%}
+svg {display:block;width:100%;height:260px;font-size:12px;fill:var(--muted);cursor:crosshair}
+.step {margin:12px 0 18px;background:#eef5f5;padding:10px 14px;border-radius:6px;gap:10px}
+.step button {width:42px;font-size:18px;padding:0}
+input[type=range] {accent-color:var(--sea);flex:1;min-width:70px;cursor:pointer}
+#selection {font-weight:650} #phase {color:var(--muted)}
+.scroll {overflow:auto} table {width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px}
+th,td {text-align:right;border-bottom:1px solid var(--rule);padding:8px 10px}
+th:first-child {text-align:left} tbody th {font-weight:500}
+thead {color:var(--muted);font-size:13px} tr.group th {background:#f3f6f7;font-weight:650}
+tr.selected {background:#e5f5f1} td {font:14px ui-monospace,monospace}
+footer {margin:18px 0} footer p+p {margin-top:8px}
+@media(max-width:620px){body {padding-top:18px}.controls {gap:8px}.controls label {flex-basis:100%}
+  .step {gap:6px;padding:8px}.step div {width:100%} th,td {font-size:12px} svg {height:220px}}
+</style>
+<header>
+  <div><div class="eyebrow">RUMBAL / DARCY</div><h1>Black-oil tank verification</h1></div>
+  <div id="score"></div>
+</header>
+<noscript>Enable JavaScript to inspect this offline report.</noscript>
+<p id="overview"></p>
+<div class="controls">
+  <label>Single-cell case<select id="case"></select></label>
+  <label>Quantity<select id="quantity"></select></label>
+  <label>Chart view<select id="view"><option value="both">Both solvers</option><option value="delta">Rumbal − Darcy</option></select></label>
+</div>
+<div class="bar">
+  <h2 id="metric"></h2>
+  <div class="legend" id="legend"><span class="line">Rumbal</span><span class="dot">Darcy</span></div>
+</div>
+<svg id="chart" role="img" aria-labelledby="metric" aria-describedby="note"></svg>
+<p id="note"></p>
+<div class="step">
+  <div aria-live="polite"><span id="selection"></span> <span id="phase"></span></div>
+  <button id="prev" aria-label="Previous timestep">←</button>
+  <input type="range" min="1" step="1" id="step" aria-label="Selected timestep">
+  <button id="next" aria-label="Next timestep">→</button>
+</div>
+<p id="fail" role="status"></p>
+<div class="scroll" tabindex="0" aria-label="Selected timestep values">
+  <table>
+    <thead><tr><th scope="col">Quantity</th><th scope="col">Rumbal</th><th scope="col">Darcy</th><th scope="col">Rumbal − Darcy</th></tr></thead>
+    <tbody id="values"></tbody>
+  </table>
+</div>
+<footer>
+  <p>Pressures are absolute. Saturations are fractions. Each standard m³ refers to its own component. Net production removes material. The step residual is inventory change plus production minus injection for that interval. The cumulative residual starts at initialization.</p>
+  <p>Darcy inventories use the initial amounts, cumulative transfers and terminal residual of each replayed schedule prefix. The comparison also cross-checks storage from Darcy’s printed state. Differences use unrounded input values from the comparison CSV. Small discrepancies include Darcy’s output rounding.</p>
+  <p>These synthetic cases test numerical agreement under shared physical assumptions. They do not establish accuracy against field measurements.</p>
+</footer>
+<script type="application/json" id="data">@@DATA@@</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const {cases, summary} = JSON.parse($("data").textContent);
+const scenarios = $("case"), quantity = $("quantity"), step = $("step"), chart = $("chart");
+const sci = x => x === 0 ? "0" : x.toExponential(3);
+const title = name => name[0].toUpperCase() + name.slice(1).replaceAll("_", " ");
+const labels = {bhp:"Bottomhole pressure control",redissolution:"Gas redissolution",wet_revap:"Wet gas revaporization",
+    wet_gas:"Wet gas condensation",rate_limit:"Rate to BHP limit",closed:"Closed tank",undersaturated:"Undersaturated oil"};
+$("score").textContent = (summary.steps - summary.failed_steps) + " of " + summary.steps + " timesteps passed";
+$("score").classList.toggle("fail", summary.failed_steps > 0);
+$("overview").textContent = Object.keys(cases).length + " synthetic cases. Largest absolute differences across all steps were "
+    + sci(summary.max_abs.pressure_pa) + " Pa in pressure and " + sci(summary.max_abs.saturation) + " in phase saturation.";
+for (const name of Object.keys(cases)) scenarios.add(new Option(labels[name] || title(name), name));
+if (cases.redissolution) scenarios.value = "redissolution";
+
+const groups = {"Tank state":[
+    ["pressure_pa","Tank pressure","Pa"],["bhp_pa","Bottomhole pressure","Pa"],
+    ["so","Oil saturation",""],["sw","Water saturation",""],["sg","Gas saturation",""],
+    ["rs","Dissolved gas ratio","m³ gas/m³ oil"],["rv","Vaporized oil ratio","m³ oil/m³ gas"]
+]};
+for (const [prefix,label,unit] of [
+    ["inventory_sm3","Inventory","std m³"],["step_balance_sm3","Step residual","std m³"],
+    ["balance_sm3","Cumulative residual","std m³"],["relative_balance","Relative cumulative residual",""],
+    ["produced_sm3","Cumulative production","std m³"],["injected_sm3","Cumulative injection","std m³"]
+]) groups[label] = ["oil","water","gas"].map(c => [c+"_"+prefix,title(c)+" "+label.toLowerCase(),unit]);
+for (const [group,fields] of Object.entries(groups)) {
+    const options = document.createElement("optgroup");
+    options.label = group;
+    for (const [key,name] of fields) options.append(new Option(name,key));
+    quantity.append(options);
+}
+
+let rows, index, positions;
+function table() {
+    const r = rows[index], body = $("values");
+    body.replaceChildren();
+    const format = x => x===0 ? "0" : Math.abs(x)<1e-5 ? sci(x) : x.toPrecision(12);
+    for (const [group,fields] of Object.entries(groups)) {
+        const heading = body.insertRow();
+        heading.className = "group";
+        const th = document.createElement("th");
+        th.colSpan = 4; th.textContent = group; heading.append(th);
+        for (const [key,name,unit] of fields) {
+            const a = r["rumbal_"+key], b = r["darcy_"+key];
+            if (a===null || b===null) continue;
+            const tr = body.insertRow(), label = document.createElement("th");
+            if (quantity.value===key) tr.className = "selected";
+            label.scope = "row"; label.textContent = name + (unit ? " ("+unit+")" : "");
+            tr.append(label);
+            for (const text of [format(a),format(b),sci(a-b)]) tr.insertCell().textContent = text;
+        }
+    }
+}
+
+function plot() {
+    const key = quantity.value, delta = $("view").value === "delta";
+    const pressure = key.endsWith("_pa");
+    const [,name,unit] = Object.values(groups).flat().find(field => field[0] === key);
+    const display = pressure && !delta ? "MPa" : unit;
+    const scale = pressure && !delta ? 1e-6 : 1;
+    const a = rows.map(r => delta ? r["rumbal_"+key] - r["darcy_"+key] : scale*r["rumbal_"+key]);
+    const b = delta ? [] : rows.map(r => scale*r["darcy_"+key]);
+    $("metric").textContent = (delta ? "Δ " : "") + name + (display ? " ("+display+")" : "");
+    $("legend").style.display = delta ? "none" : "flex";
+    $("note").textContent = delta ? "Signed difference at each accepted timestep. Positive values mean Rumbal is higher."
+        : "Hollow markers show Darcy even when the series overlap. Choose Rumbal − Darcy to inspect small differences.";
+    const width=chart.clientWidth, height=chart.clientHeight;
+    const left=86,right=width-12,top=14,bottom=height-46;
+    let lo=Math.min(...a,...b), hi=Math.max(...a,...b);
+    if (delta || key.includes("balance")) {lo=Math.min(lo,0);hi=Math.max(hi,0);}
+    // Avoid magnifying roundoff into a visible trend for constant inventories.
+    // The signed-difference view has its own scale around zero.
+    const pad = Math.max((hi-lo)*0.1, Math.max(Math.abs(hi),Math.abs(lo))*0.002) || 1e-8;
+    lo -= pad; hi += pad;
+    const y = v => bottom - (v-lo)/(hi-lo)*(bottom-top);
+    const elapsed = rows.at(-1).day - rows[0].day;
+    positions = rows.map(r => elapsed ? left + (r.day-rows[0].day)/elapsed*(right-left) : (left+right)/2);
+    const decimals = Math.max(0,Math.ceil(-Math.log10((hi-lo)/4))+1);
+    const tick = v => decimals > 6 || Math.abs(v)>=1e6 ? sci(v) : v.toFixed(decimals);
+    const grid = (v,color) => '<path d="M'+left+' '+y(v)+'H'+right+'" stroke="'+color+'"/>';
+    let svg = "";
+    for (let j=0;j<=4;j++) {
+        const v = lo+(hi-lo)*j/4;
+        svg += grid(v,"#d9e2e5") + '<text x="'+(left-8)+'" y="'+(y(v)+4)+'" text-anchor="end">'+tick(v)+'</text>';
+    }
+    if (lo<0 && hi>0) svg += grid(0,"#98adb7");
+    positions.forEach((x,i) => {
+        svg += '<text text-anchor="middle" x="'+x+'" y="'+(bottom+18)+'">'+rows[i].day+'</text>';
+    });
+    svg += '<text text-anchor="middle" x="'+((left+right)/2)+'" y="'+(height-4)+'">Elapsed days</text>';
+    svg += '<path d="M'+positions[index]+' '+top+'V'+bottom+'" stroke="#657d86" stroke-dasharray="4 3"/>';
+    svg += '<polyline points="'+a.map((v,i)=>positions[i]+","+y(v)).join(" ")+'" stroke="#006f69" stroke-width="2.6" fill="none"/>';
+    const dot = (v,i,color,r) => '<circle cx="'+positions[i]+'" cy="'+y(v)+'" r="'+r+'" fill="none" stroke="'+color+'" stroke-width="2.3"/>';
+    b.forEach((v,i) => {svg += dot(v,i,"#b55518",4.7);});
+    if (delta) a.forEach((v,i) => {svg += dot(v,i,"#006f69",2.5);});
+    svg += dot(a[index],index,"#183647",8.5);
+    chart.innerHTML = svg;
+}
+
+function selectStep(i) {
+    index = Math.max(0,Math.min(rows.length-1,i));
+    const r = rows[index];
+    step.value = index+1;
+    $("prev").disabled = index===0;
+    $("next").disabled = index===rows.length-1;
+    $("selection").textContent = "Step "+r.step+" / "+rows.length+" · Day "+r.day;
+    $("phase").textContent = {oil:"Oil + water",gas:"Gas + water",both:"Oil + gas + water",water:"Water"}[r.phase];
+    $("fail").textContent = r.failures ? "Outside tolerance for "+r.failures : "";
+    plot();table();
+}
+function chooseCase() {
+    rows = cases[scenarios.value];
+    step.max = rows.length;
+    for (const opt of quantity.options) opt.disabled = rows[0]["rumbal_"+opt.value]===null;
+    if (quantity.selectedOptions[0].disabled) quantity.value = "pressure_pa";
+    const failed = rows.findIndex(r => r.failures);
+    selectStep(failed >= 0 ? failed : Math.floor((rows.length-1)/2));
+}
+scenarios.onchange = chooseCase;
+quantity.onchange = () => selectStep(index);
+$("view").onchange = plot;
+$("prev").onclick = () => selectStep(index-1);
+$("next").onclick = () => selectStep(index+1);
+step.oninput = () => selectStep(+step.value-1);
+chart.onclick = e => {
+    const x = e.clientX-chart.getBoundingClientRect().left;
+    selectStep(positions.reduce((best,pos,i)=>Math.abs(x-pos)<Math.abs(x-positions[best]) ? i : best,0));
+};
+window.addEventListener("resize",plot);
+chooseCase();
+</script>
+</html>

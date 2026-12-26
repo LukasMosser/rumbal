@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "kind": "gathering",
+  "fluid": {
+    "min_pressure_pa": 1000000,
+    "max_pressure_pa": 20000000,
+    "density_kg_m3": {"oil": 820, "water": 1000, "gas": 0.85},
+    "pvt": {
+      "oil": {
+        "model": "live",
+        "branches": [
+          {"rs": 0, "points": [
+            {"pressure_pa": 1000000, "b": 1.03, "viscosity_pa_s": 0.002},
+            {"pressure_pa": 21000000, "b": 1.01, "viscosity_pa_s": 0.0022}
+          ]},
+          {"rs": 100, "points": [
+            {"pressure_pa": 5000000, "b": 1.2, "viscosity_pa_s": 0.0013},
+            {"pressure_pa": 25000000, "b": 1.15, "viscosity_pa_s": 0.0015}
+          ]},
+          {"rs": 200, "points": [
+            {"pressure_pa": 20000000, "b": 1.35, "viscosity_pa_s": 0.001},
+            {"pressure_pa": 40000000, "b": 1.30, "viscosity_pa_s": 0.0011}
+          ]}
+        ]
+      },
+      "water": {
+        "reference_pressure_pa": 5000000, "b": 1, "viscosity_pa_s": 0.001,
+        "compressibility_pa_inv": 0, "viscosibility_pa_inv": 0
+      },
+      "gas": {
+        "model": "wet",
+        "branches": [
+          {"pressure_pa": 1000000, "points": [
+            {"rv": 0.0004, "b": 0.05, "viscosity_pa_s": 0.000014},
+            {"rv": 0, "b": 0.048, "viscosity_pa_s": 0.000013}
+          ]},
+          {"pressure_pa": 5000000, "points": [
+            {"rv": 0.002, "b": 0.01, "viscosity_pa_s": 0.000017},
+            {"rv": 0, "b": 0.0098, "viscosity_pa_s": 0.000016}
+          ]},
+          {"pressure_pa": 20000000, "points": [
+            {"rv": 0.003, "b": 0.004, "viscosity_pa_s": 0.000023},
+            {"rv": 0, "b": 0.0038, "viscosity_pa_s": 0.000022}
+          ]}
+        ]
+      }
+    }
+  },
+  "network": {
+    "wells": ["W1", "W2"],
+    "separator": "separator",
+    "links": [
+      {"from": "W1", "to": "manifold", "loss_coefficient": 1.5, "pipe": {
+        "length_m": 1250, "rise_m": 1200, "diameter_m": 0.1,
+        "roughness_m": 0.000045, "segments": 16, "static_density_kg_m3": 820
+      }},
+      {"from": "W2", "to": "manifold", "pipe": {
+        "length_m": 1050, "rise_m": 900, "diameter_m": 0.1,
+        "roughness_m": 0.000045, "segments": 16, "static_density_kg_m3": 550
+      }},
+      {"from": "manifold", "to": "separator", "pipe": {
+        "length_m": 1500, "rise_m": 10, "diameter_m": 0.15,
+        "roughness_m": 0.000045, "segments": 8, "static_density_kg_m3": 700
+      }}
+    ]
+  },
+  "rates_sm3_s": {
+    "W1": {"oil": 0.0034, "water": 0.001, "gas": 0.2},
+    "W2": {"oil": 0.0012, "water": 0.001, "gas": 0.5}
+  },
+  "separator_pressure_pa": 5000000
+}

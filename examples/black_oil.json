@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "kind": "black_oil",
+  "min_pressure_pa": 5000000,
+  "max_pressure_pa": 25000000,
+  "rock": {
+    "reference_pressure_pa": 20000000, "pore_volume_m3": 2000,
+    "compressibility_pa_inv": 2.010101267766684e-9
+  },
+  "pvt": {
+    "oil": {
+      "model": "live",
+      "branches": [
+        {"rs": 0, "points": [
+          {"pressure_pa": 1000000, "b": 1.04, "viscosity_pa_s": 0.002},
+          {"pressure_pa": 26000000, "b": 1.01, "viscosity_pa_s": 0.0022}
+        ]},
+        {"rs": 80, "points": [
+          {"pressure_pa": 15000000, "b": 1.17, "viscosity_pa_s": 0.0015},
+          {"pressure_pa": 40000000, "b": 1.13, "viscosity_pa_s": 0.0017}
+        ]},
+        {"rs": 100, "points": [
+          {"pressure_pa": 20000000, "b": 1.2, "viscosity_pa_s": 0.0013},
+          {"pressure_pa": 45000000, "b": 1.15, "viscosity_pa_s": 0.0015}
+        ]},
+        {"rs": 120, "points": [
+          {"pressure_pa": 25000000, "b": 1.23, "viscosity_pa_s": 0.0011},
+          {"pressure_pa": 50000000, "b": 1.18, "viscosity_pa_s": 0.0013}
+        ]}
+      ]
+    },
+    "gas": {
+      "model": "dry",
+      "points": [
+        {"pressure_pa": 5000000, "b": 0.035, "viscosity_pa_s": 0.000013},
+        {"pressure_pa": 15000000, "b": 0.012, "viscosity_pa_s": 0.000018},
+        {"pressure_pa": 20000000, "b": 0.01, "viscosity_pa_s": 0.00002},
+        {"pressure_pa": 25000000, "b": 0.0085, "viscosity_pa_s": 0.000022}
+      ]
+    },
+    "water": {
+      "reference_pressure_pa": 20000000, "b": 1, "viscosity_pa_s": 0.001,
+      "compressibility_pa_inv": 1.990099257438116e-9, "viscosibility_pa_inv": 0
+    }
+  },
+  "initial": {"pressure_pa": 20000000, "sw": 0.25, "sg": 0.15, "rs": 100, "rv": 0},
+  "schedule": [{
+    "duration_s": 864000, "steps": 10,
+    "injection_sm3_s": {"oil": 0, "water": 0.00011574074074074075, "gas": 0},
+    "withdrawal_sm3_s": {"oil": 0.0002314814814814815, "water": 0, "gas": 0.03414351851851852}
+  }]
+}

@@ -1,0 +1,28 @@
+{
+  "version": "flow 2024.10",
+  "command": [
+    "flow",
+    "SPE9.DATA",
+    "--threads-per-process=1",
+    "--enable-adaptive-time-stepping=false",
+    "--enable-opm-rst-file=true",
+    "--ecl-output-double-precision=true"
+  ],
+  "elapsed_s": 23.498635672,
+  "exit": 0,
+  "inputs": {
+    "SPE9.DATA": "fb0ff9c203b2ecdb87e75a23cb574e47eaf6576aee2a5c0730f05b13ec39f709",
+    "PERMVALUES.DATA": "355dfe63d2ee7bd8f420701319a1dc55ff4a9c472700687dfb0551fa3b77e381",
+    "TOPSVALUES.DATA": "a6f4b0a7075f22a0790f37f5e921500d682581c3ef91bf5484ca81833108d50d"
+  },
+  "output": {
+    "help.txt": "b68deb96db3c0b41d5ef6ab5cea07190805f6618a9ef23056f8db2b226491a16",
+    "flow.log": "a4852a124eaad34b4906f9f2d93b6ddf340a8ee91e38f50cb22927a7071cc09f",
+    "SPE9.UNRST": "b1580213c93039e25e5f54d35e11aa427cad31916a2909b01e36decc12f5cafe",
+    "SPE9.SMSPEC": "1d0bbd6415df182de2d3c1dce26b26b0aae922aba4a99f64e087279ded71ce93",
+    "SPE9.UNSMRY": "4da39dddb6d0dec366b125adf14b150802c5936d69df7496f3c45b1a1d826c76",
+    "SPE9.PRT": "83dea3c1808ca9ee34b886a3d5bed7330ec7292c8338ad6a2063cfd459532633",
+    "SPE9.DBG": "5cf2f32af304a6a256e90461617a9041fbf89000e8cc1d19df44f0f2ef104997",
+    "SPE9.DATA": "ca6520779c84beb4255066a7a4d59011c9d30cf700e23841467fb7c33498ce0a"
+  }
+}

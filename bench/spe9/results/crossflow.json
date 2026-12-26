@@ -1,0 +1,138 @@
+{
+  "sources": {
+    "cpu_jsonl_sha256": "e95baf84b76e71140fac20d62c9ecbae2236c415597734acfa03f7fc1cb1acee",
+    "matched": {
+      "deck_sha256": "b03d4c37c23d544c9657d9db9350be092382f693e0b8fc7a92765f1cfbda8617",
+      "restart_sha256": "170080b4e90fb35e878d32020771db32fc3761fd2a91357c115676d8edb996b8"
+    },
+    "closed": {
+      "deck_sha256": "ca6520779c84beb4255066a7a4d59011c9d30cf700e23841467fb7c33498ce0a",
+      "restart_sha256": "b1580213c93039e25e5f54d35e11aa427cad31916a2909b01e36decc12f5cafe"
+    },
+    "flow": "flow 2024.10"
+  },
+  "intervals": 93,
+  "matched": {
+    "controls": {
+      "mode_differences_vs_cpu": 0,
+      "bhp_limit_violations": [],
+      "injector_bhp": 93,
+      "producer_bhp": 1181,
+      "producer_rate": 1144,
+      "max_oil_target_residual_stb_day": 9.352313726367356,
+      "max_oil_overshoot_stb_day": 0.1386735182538814
+    },
+    "reversed_producer_completions": 81,
+    "max_abs": {
+      "pressure_psi": 35.18048681888422,
+      "sw": 0.00038467090782962066,
+      "sg": 0.013632910170677658,
+      "so": 0.013658319195652434,
+      "well_bhp_psi": 48.220770366961005,
+      "injection_stb_day": 0.013081738387711539,
+      "completion_oil_stb_day": 90.50884052719543,
+      "completion_water_stb_day": 0.632492958961592,
+      "completion_gas_mscf_day": 179.20192926317094
+    },
+    "max_abs_through_day880": {
+      "pressure_psi": 35.18048681888422,
+      "sw": 0.00038467090782962066,
+      "sg": 0.013632910170677658,
+      "so": 0.013658319195652434,
+      "well_bhp_psi": 48.220770366961005,
+      "injection_stb_day": 0.013081738387711539,
+      "completion_oil_stb_day": 90.50884052719543,
+      "completion_water_stb_day": 0.632492958961592,
+      "completion_gas_mscf_day": 179.20192926317094
+    },
+    "max_abs_days310_360": {
+      "pressure_psi": 35.18048681888422,
+      "sw": 7.572153819102034e-05,
+      "sg": 0.013632910170677658,
+      "so": 0.013658319195652434,
+      "well_bhp_psi": 48.220770366961005,
+      "injection_stb_day": 0.006204083981856456,
+      "completion_oil_stb_day": 90.50884052719543,
+      "completion_water_stb_day": 0.04434538860646172,
+      "completion_gas_mscf_day": 179.20192926317094
+    },
+    "day310_abs": {
+      "pressure_psi": 35.18048681888422,
+      "sw": 7.572153819102034e-05,
+      "sg": 0.011245798437143899,
+      "so": 0.011270290228687856,
+      "well_bhp_psi": 48.220770366961005,
+      "injection_stb_day": 0.006204083981856456,
+      "completion_oil_stb_day": 90.50884052719543,
+      "completion_water_stb_day": 0.04434538860646172,
+      "completion_gas_mscf_day": 179.20192926317094
+    },
+    "day310_reversed_producer_completions": 15
+  },
+  "closed": {
+    "controls": {
+      "mode_differences_vs_cpu": 1,
+      "bhp_limit_violations": [
+        {
+          "day": 890.0,
+          "well": "PRODU14",
+          "limit_psi": 1000.0,
+          "flow_bhp_psi": 971.2157368064406,
+          "cpu_bhp_psi": 1000.0,
+          "flow_rate": 1500.0034013702223
+        }
+      ],
+      "injector_bhp": 93,
+      "producer_bhp": 1180,
+      "producer_rate": 1145,
+      "max_oil_target_residual_stb_day": 9.352313726367356,
+      "max_oil_overshoot_stb_day": 0.22755750680002507
+    },
+    "reversed_producer_completions": 0,
+    "max_abs": {
+      "pressure_psi": 78.08008538530976,
+      "sw": 0.0006306412610061485,
+      "sg": 0.02539600447818271,
+      "so": 0.02487965556032453,
+      "well_bhp_psi": 48.13032539020378,
+      "injection_stb_day": 0.013081738387711539,
+      "completion_oil_stb_day": 45.4750471203364,
+      "completion_water_stb_day": 1.1549959959098999,
+      "completion_gas_mscf_day": 516.0946067161331
+    },
+    "max_abs_through_day880": {
+      "pressure_psi": 78.08008538530976,
+      "sw": 0.0006306412610061485,
+      "sg": 0.02539600447818271,
+      "so": 0.02487965556032453,
+      "well_bhp_psi": 48.13032539020378,
+      "injection_stb_day": 0.013081738387711539,
+      "completion_oil_stb_day": 24.76057443136665,
+      "completion_water_stb_day": 1.1549959959098999,
+      "completion_gas_mscf_day": 67.62719313326534
+    },
+    "max_abs_days310_360": {
+      "pressure_psi": 78.08008538530976,
+      "sw": 0.0006306412610061485,
+      "sg": 0.02539600447818271,
+      "so": 0.02487965556032453,
+      "well_bhp_psi": 23.23658715710735,
+      "injection_stb_day": 0.00681023739275588,
+      "completion_oil_stb_day": 4.329278118556367,
+      "completion_water_stb_day": 0.030183611594649162,
+      "completion_gas_mscf_day": 6.23351202097345
+    },
+    "day310_abs": {
+      "pressure_psi": 78.08008538530976,
+      "sw": 0.0006306412610061485,
+      "sg": 0.018192328408015664,
+      "so": 0.017561687147009515,
+      "well_bhp_psi": 23.23658715710735,
+      "injection_stb_day": 0.00681023739275588,
+      "completion_oil_stb_day": 0.7530463600925117,
+      "completion_water_stb_day": 0.030183611594649162,
+      "completion_gas_mscf_day": 5.2997310835788625
+    },
+    "day310_reversed_producer_completions": 0
+  }
+}

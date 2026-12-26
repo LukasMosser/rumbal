@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "kind": "network",
+  "liquid": { "density_kg_m3": 850, "viscosity_pa_s": 0.003 },
+  "nodes": [
+    {"id": "west", "depth_m": 1500, "model": {"type": "tank", "pressure_pa": 21000000, "storage_m3_pa": 0.002}},
+    {"id": "east", "depth_m": 1500, "model": {"type": "tank", "pressure_pa": 19000000, "storage_m3_pa": 0.001}},
+    {"id": "manifold", "depth_m": 0, "model": {"type": "junction"}},
+    {"id": "separator", "depth_m": 0, "model": {"type": "boundary", "pressure_pa": 2000000}}
+  ],
+  "links": [
+    {"id": "fault", "from": "west", "to": "east",
+     "model": {"type": "connection", "conductance_m3_s_pa": 5e-10}},
+    {"id": "W1", "from": "west", "to": "manifold",
+     "model": {"type": "producer", "productivity_m3_s_pa": 2e-9,
+               "tubing": {"length_m": 1800, "diameter_m": 0.085, "roughness_m": 0.000045}}},
+    {"id": "E1", "from": "east", "to": "manifold",
+     "model": {"type": "producer", "productivity_m3_s_pa": 3e-9,
+               "tubing": {"length_m": 1600, "diameter_m": 0.090, "roughness_m": 0.000045}}},
+    {"id": "trunk", "from": "manifold", "to": "separator",
+     "model": {"type": "pipe", "length_m": 3000, "diameter_m": 0.125, "roughness_m": 0.000045}}
+  ],
+  "schedule": [
+    {"duration_s": 259200, "steps": 3},
+    {"duration_s": 172800, "steps": 2, "boundary_pressure_pa": {"separator": 4000000}},
+    {"duration_s": 172800, "steps": 2, "source_m3_s": {"east": 0.005}}
+  ]
+}

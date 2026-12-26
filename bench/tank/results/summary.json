@@ -1,0 +1,293 @@
+{
+  "steps": 93,
+  "failed_steps": 0,
+  "limits": {
+    "pressure_pa": 0.1,
+    "bhp_pa": 0.1,
+    "saturation": 1e-08,
+    "rs": 1e-06,
+    "rv": 1e-10,
+    "relative_inventory": 1e-08,
+    "relative_produced": 1e-08,
+    "relative_injected": 1e-08,
+    "rumbal_relative_balance": 1e-08,
+    "darcy_relative_balance": 1e-08,
+    "rumbal_relative_step_balance": 1e-08,
+    "darcy_relative_step_balance": 1e-08,
+    "darcy_reconstruction": 1e-08
+  },
+  "darcy_options": [
+    "--blocks",
+    "1",
+    "--cnv",
+    "1e-11",
+    "--balance",
+    "1e-11",
+    "--linear-tol",
+    "1e-10"
+  ],
+  "max_abs": {
+    "pressure_pa": 0.0010366290807724,
+    "bhp_pa": 0.0010368898510932922,
+    "saturation": 5.113090506547735e-11,
+    "rs": 1.0883979939535493e-08,
+    "rv": 2.8060510187145893e-13,
+    "relative_inventory": 1.7740658895896086e-11,
+    "relative_produced": 6.673190252808496e-13,
+    "relative_injected": 1.2828956366626134e-16,
+    "rumbal_relative_balance": 4.513624804604427e-16,
+    "darcy_relative_balance": 1.707413568802424e-11,
+    "rumbal_relative_step_balance": 8.850936140278992e-16,
+    "darcy_relative_step_balance": 1.4935540570959634e-11,
+    "darcy_reconstruction": 1.3548023995503773e-09
+  },
+  "cases": {
+    "bhp": {
+      "steps": 8,
+      "failed_steps": 0,
+      "max_abs": {
+        "pressure_pa": 0.00043731555342674255,
+        "bhp_pa": 0.0,
+        "saturation": 4.892675153911341e-11,
+        "rs": 1.0883979939535493e-08,
+        "rv": 0.0,
+        "relative_inventory": 1.426787169824202e-11,
+        "relative_produced": 6.673190252808496e-13,
+        "relative_injected": 0.0,
+        "rumbal_relative_balance": 3.8396352722842496e-16,
+        "darcy_relative_balance": 1.4935155972221004e-11,
+        "rumbal_relative_step_balance": 3.451021667736449e-16,
+        "darcy_relative_step_balance": 1.4935540570959634e-11,
+        "darcy_reconstruction": 1.5699664384037482e-10
+      }
+    },
+    "bubblepoint": {
+      "steps": 9,
+      "failed_steps": 0,
+      "max_abs": {
+        "pressure_pa": 2.1182000637054443e-05,
+        "bhp_pa": 2.4314969778060913e-05,
+        "saturation": 4.907241279994423e-11,
+        "rs": 7.437648719132994e-09,
+        "rv": 0.0,
+        "relative_inventory": 8.353605648334895e-13,
+        "relative_produced": 3.745097356006901e-15,
+        "relative_injected": 0.0,
+        "rumbal_relative_balance": 2.0690800502133054e-16,
+        "darcy_relative_balance": 8.316596389007872e-13,
+        "rumbal_relative_step_balance": 2.091934889112201e-16,
+        "darcy_relative_step_balance": 1.7475086604997775e-13,
+        "darcy_reconstruction": 2.3284837847547283e-10
+      }
+    },
+    "closed": {
+      "steps": 4,
+      "failed_steps": 0,
+      "max_abs": {
+        "pressure_pa": 0.0,
+        "bhp_pa": 0.0,
+        "saturation": 2.7755575615628914e-17,
+        "rs": 5.9368971960793715e-09,
+        "rv": 0.0,
+        "relative_inventory": 1.5649858624662344e-16,
+        "relative_produced": 0.0,
+        "relative_injected": 0.0,
+        "rumbal_relative_balance": 0.0,
+        "darcy_relative_balance": 0.0,
+        "rumbal_relative_step_balance": 0.0,
+        "darcy_relative_step_balance": 0.0,
+        "darcy_reconstruction": 2.175552672077777e-11
+      }
+    },
+    "dead_oil": {
+      "steps": 6,
+      "failed_steps": 0,
+      "max_abs": {
+        "pressure_pa": 1.15223228931427e-05,
+        "bhp_pa": 1.0851770639419556e-05,
+        "saturation": 3.8142961011899956e-11,
+        "rs": 0.0,
+        "rv": 0.0,
+        "relative_inventory": 3.9562629814850436e-14,
+        "relative_produced": 1.4563933052991365e-16,
+        "relative_injected": 0.0,
+        "rumbal_relative_balance": 3.1934707216874945e-16,
+        "darcy_relative_balance": 3.937291439364782e-14,
+        "rumbal_relative_step_balance": 3.9482620693649875e-16,
+        "darcy_relative_step_balance": 6.709975548903437e-15,
+        "darcy_reconstruction": 2.1177308044586532e-10
+      }
+    },
+    "dry_gas": {
+      "steps": 6,
+      "failed_steps": 0,
+      "max_abs": {
+        "pressure_pa": 1.204758882522583e-05,
+        "bhp_pa": 1.2323260307312012e-05,
+        "saturation": 4.709599377150653e-11,
+        "rs": 0.0,
+        "rv": 0.0,
+        "relative_inventory": 4.683295434874976e-13,
+        "relative_produced": 1.8740960483194198e-16,
+        "relative_injected": 0.0,
+        "rumbal_relative_balance": 3.072729800292194e-16,
+        "darcy_relative_balance": 4.683334380163795e-13,
+        "rumbal_relative_step_balance": 4.637545902292848e-16,
+        "darcy_relative_step_balance": 7.828887532822993e-14,
+        "darcy_reconstruction": 1.8809862923077481e-10
+      }
+    },
+    "gas_injection": {
+      "steps": 6,
+      "failed_steps": 0,
+      "max_abs": {
+        "pressure_pa": 1.3560056686401367e-06,
+        "bhp_pa": 0.0,
+        "saturation": 4.6266102060599223e-11,
+        "rs": 9.145253443421097e-10,
+        "rv": 0.0,
+        "relative_inventory": 4.79662893343378e-15,
+        "relative_produced": 0.0,
+        "relative_injected": 9.668287076603875e-19,
+        "rumbal_relative_balance": 1.4780422034403327e-16,
+        "darcy_relative_balance": 4.571047306093995e-15,
+        "rumbal_relative_step_balance": 1.545289777131225e-16,
+        "darcy_relative_step_balance": 1.3077140544591828e-15,
+        "darcy_reconstruction": 2.572143729988394e-10
+      }
+    },
+    "rate_limit": {
+      "steps": 8,
+      "failed_steps": 0,
+      "max_abs": {
+        "pressure_pa": 1.0408461093902588e-05,
+        "bhp_pa": 3.5762786865234375e-06,
+        "saturation": 3.966574291247582e-11,
+        "rs": 0.0,
+        "rv": 0.0,
+        "relative_inventory": 3.5398142465918813e-14,
+        "relative_produced": 1.5793601370440432e-14,
+        "relative_injected": 0.0,
+        "rumbal_relative_balance": 3.1932498612209835e-16,
+        "darcy_relative_balance": 4.447660635190514e-14,
+        "rumbal_relative_step_balance": 3.9481481222453226e-16,
+        "darcy_relative_step_balance": 2.5429145182017096e-14,
+        "darcy_reconstruction": 2.2008653495493084e-10
+      }
+    },
+    "redissolution": {
+      "steps": 10,
+      "failed_steps": 0,
+      "max_abs": {
+        "pressure_pa": 0.0010366290807724,
+        "bhp_pa": 0.0010368898510932922,
+        "saturation": 4.805345010794326e-11,
+        "rs": 7.74124941926857e-09,
+        "rv": 0.0,
+        "relative_inventory": 8.733179853313421e-12,
+        "relative_produced": 4.100677790734096e-15,
+        "relative_injected": 4.4382836243613734e-18,
+        "rumbal_relative_balance": 1.8505791564261583e-16,
+        "darcy_relative_balance": 8.731864438316194e-12,
+        "rumbal_relative_step_balance": 2.64555937364513e-16,
+        "darcy_relative_step_balance": 8.384749321883075e-12,
+        "darcy_reconstruction": 2.601195549273992e-10
+      }
+    },
+    "three_phase": {
+      "steps": 8,
+      "failed_steps": 0,
+      "max_abs": {
+        "pressure_pa": 0.00038865581154823303,
+        "bhp_pa": 0.0004199482500553131,
+        "saturation": 5.113090506547735e-11,
+        "rs": 8.329863021572237e-09,
+        "rv": 0.0,
+        "relative_inventory": 1.7740658895896086e-11,
+        "relative_produced": 6.664820662091229e-13,
+        "relative_injected": 6.1028117697241845e-19,
+        "rumbal_relative_balance": 2.2488666414764043e-16,
+        "darcy_relative_balance": 1.707413568802424e-11,
+        "rumbal_relative_step_balance": 3.091239368038916e-16,
+        "darcy_relative_step_balance": 1.248717051315784e-11,
+        "darcy_reconstruction": 1.6025474181681935e-10
+      }
+    },
+    "undersaturated": {
+      "steps": 6,
+      "failed_steps": 0,
+      "max_abs": {
+        "pressure_pa": 1.6089528799057007e-05,
+        "bhp_pa": 1.6029924154281616e-05,
+        "saturation": 3.7028824451112996e-11,
+        "rs": 1.4210854715202004e-14,
+        "rv": 0.0,
+        "relative_inventory": 4.911054189537948e-14,
+        "relative_produced": 1.486440632849223e-16,
+        "relative_injected": 0.0,
+        "rumbal_relative_balance": 2.3078734114804454e-16,
+        "darcy_relative_balance": 4.9293934699043925e-14,
+        "rumbal_relative_step_balance": 4.556784588113221e-16,
+        "darcy_relative_step_balance": 8.381894382259466e-15,
+        "darcy_reconstruction": 1.5399891028333827e-10
+      }
+    },
+    "water_injection": {
+      "steps": 6,
+      "failed_steps": 0,
+      "max_abs": {
+        "pressure_pa": 0.0001623407006263733,
+        "bhp_pa": 0.0,
+        "saturation": 4.696998345821157e-11,
+        "rs": 0.0,
+        "rv": 0.0,
+        "relative_inventory": 8.828390541776538e-13,
+        "relative_produced": 0.0,
+        "relative_injected": 1.791945919326193e-18,
+        "rumbal_relative_balance": 1.5250224695349304e-16,
+        "darcy_relative_balance": 8.826822927689617e-13,
+        "rumbal_relative_step_balance": 2.3481706366848175e-16,
+        "darcy_relative_step_balance": 1.4983462884655373e-13,
+        "darcy_reconstruction": 1.9935547681937588e-10
+      }
+    },
+    "wet_gas": {
+      "steps": 8,
+      "failed_steps": 0,
+      "max_abs": {
+        "pressure_pa": 1.3560056686401367e-06,
+        "bhp_pa": 1.259148120880127e-06,
+        "saturation": 4.761591121393849e-11,
+        "rs": 8.316561661558808e-09,
+        "rv": 2.7262610571843204e-13,
+        "relative_inventory": 1.1274604892872847e-12,
+        "relative_produced": 5.8032318916342625e-15,
+        "relative_injected": 0.0,
+        "rumbal_relative_balance": 2.634039615111047e-16,
+        "darcy_relative_balance": 1.128833125717309e-12,
+        "rumbal_relative_step_balance": 3.5337858202727416e-16,
+        "darcy_relative_step_balance": 1.1273996163141532e-12,
+        "darcy_reconstruction": 1.3548023995503773e-09
+      }
+    },
+    "wet_revap": {
+      "steps": 8,
+      "failed_steps": 0,
+      "max_abs": {
+        "pressure_pa": 1.9744038581848145e-06,
+        "bhp_pa": 1.9222497940063477e-06,
+        "saturation": 4.883035761762272e-11,
+        "rs": 8.59461124491645e-09,
+        "rv": 2.8060510187145893e-13,
+        "relative_inventory": 1.1274604892872847e-12,
+        "relative_produced": 2.9177360344050043e-15,
+        "relative_injected": 1.2828956366626134e-16,
+        "rumbal_relative_balance": 4.513624804604427e-16,
+        "darcy_relative_balance": 1.128833125717309e-12,
+        "rumbal_relative_step_balance": 8.850936140278992e-16,
+        "darcy_relative_step_balance": 1.1273996163141532e-12,
+        "darcy_reconstruction": 1.3548023995503773e-09
+      }
+    }
+  }
+}

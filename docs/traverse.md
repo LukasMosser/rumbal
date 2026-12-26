@@ -1,0 +1,181 @@
+# Multiphase well and pipe pressure traverse
+
+Given an outlet pressure and standard oil, water and gas component rates,
+`multiphase_lift` computes the inlet pressure required to deliver that stream.
+For a tubing string the inlet is the completion and the outlet is the wellhead.
+The same [Rust implementation](../src/multiphase.rs) handles a flowline via
+`Pipe::traverse(&fluid, rate_sm3_s, outlet_pressure_pa)`. It has no persistent
+state. A failed solve returns an error without committing a partial path.
+
+Run the [live-oil example](../examples/multiphase_lift.json) and the
+[verification cases](../tests/multiphase.rs) from the repository root.
+
+```sh
+cargo run --locked -- run examples/multiphase_lift.json
+cargo test --locked --test multiphase
+```
+
+The example delivers 0.003, 0.001 and 0.24 standard m³/s of oil, water and
+gas through 2,200 m of tubing, rising 2,100 m. The mass rate is 3.664 kg/s.
+The 32-segment calculation requires **18.06905 MPa** at the completion to
+deliver at **5 MPa**. About 12.788 MPa goes to elevation, 0.281 MPa to wall
+friction and 834 Pa to acceleration. Gas starts to come out of solution below
+15 MPa. Its outlet holdup reaches 0.585. These are numerical results for the
+supplied isothermal tables and closures.
+
+## Component conservation and local equilibrium
+
+Use absolute Pa, m, s and kg. Each `rate_sm3_s` entry must be nonnegative in
+the inlet-to-outlet direction. The steady balance over a slice with no side
+streams gives $dQ_c/ds=0$ for each standard component $c$. At pressure $p$
+the [tank PVT model](tank-pvt.md) partitions the stream with the same
+equilibrium rules as the reservoir. Let $X$ be standard oil in the oil phase
+and $Y$ standard gas in the gas phase, both per second. Then
+
+$$
+Q_o=X+R_vY,\qquad Q_g=R_sX+Y,\qquad
+(q_o,q_w,q_g)=(B_oX,B_wQ_w,B_gY).
+$$
+
+With both hydrocarbon phases present, use saturated $R_s,R_v$ and solve the
+two linear equations with determinant $1-R_sR_v>0$. With oil alone, $X=Q_o$
+and $R_s=Q_g/Q_o$. With gas alone, $Y=Q_g$ and $R_v=Q_o/Q_g$. Water can
+flow alone or with either branch. The standard component densities
+`fluid.density_kg_m3` give the local phase densities
+
+$$
+\rho_o=\frac{\rho_o^*+R_s\rho_g^*}{B_o},\qquad
+\rho_w=\frac{\rho_w^*}{B_w},\qquad
+\rho_g=\frac{\rho_g^*+R_v\rho_o^*}{B_g}.
+$$
+
+Multiplying by local phase rates and adding recovers
+$\sum_\alpha \rho_\alpha q_\alpha=\sum_c\rho_c^*Q_c=\dot m$.
+Check that identity at every station even when gas evolves or oil condenses.
+
+## Closures for holdup and friction
+
+Write $a=\pi D^2/4$ for pipe area, $j_\alpha=q_\alpha/a$ for superficial
+velocity and $j=\sum_\alpha j_\alpha$. Holdup $H_\alpha$ is the fraction
+of area occupied by a phase. It obeys $j_\alpha=H_\alpha u_\alpha$ and
+$\sum_\alpha H_\alpha=1$.
+
+By default all present phases travel together at $j$. To prescribe gas
+slip in a mixed stream add, for example,
+`"drift": {"distribution": 1.1, "velocity_m_s": 0.15}` to `pipe`.
+In the [drift-flux closure](multiphase.md) these parameters are
+$C_0\ge 1$ and $V_{gj}\ge 0$. Oil and water share the liquid velocity.
+
+$$
+u_g=C_0 j+V_{gj},\qquad H_g=j_g/u_g,\qquad
+u_l=(j_o+j_w)/(1-H_g).
+$$
+
+Single-phase flow uses $u=j$. With nonzero slip a fixed drift law can leave
+a finite liquid holdup as the liquid flux tends to zero. The solver rejects
+a detected transition to or from a pure gas stream under that law.
+At exactly zero total rate the stream supplies no composition. Specify
+`static_density_kg_m3` on each pipe. The solver returns a static head
+$\rho_{static}g\,\text{rise}$ and an empty profile.
+
+For wall friction use the homogeneous mixture approximation, including
+when slip changes the holdups. With $q=\sum_\alpha q_\alpha$, set
+$\rho_b=\dot m/q$, $\mu_b=\sum_\alpha q_\alpha\mu_\alpha/q$ and
+$Re=\rho_b jD/\mu_b$. Use the [liquid friction law](liquid.md) at these
+conditions. Equivalently the wall stress is $\tau_w=f_D\rho_b j^2/8$.
+The optional nonnegative `darcy_friction_factor` overrides the correlation.
+A value of zero gives a frictionless reference.
+
+## Pressure balance and numerical checks
+
+Gravity acts on the in-place density $\rho_h=\sum_\alpha H_\alpha\rho_\alpha$.
+The momentum flux per area is $M=\sum_\alpha\rho_\alpha j_\alpha u_\alpha$.
+Summing axial forces on a slice cancels interfacial forces. Its wall
+perimeter divided by area is $4/D$. With elevation $z$ increasing upwards,
+
+$$
+\frac{d(p+M)}{ds}=-\rho_h g\frac{dz}{ds}-\frac{4\tau_w}{D}.
+$$
+
+Divide the pipe into 1 to 4,096 equal `segments` with uniform slope.
+`rise_m` is outlet elevation minus inlet elevation. It can be negative.
+March from the known outlet $o$ to the upstream face $i$. Evaluate weight
+and friction at $p_m=(p_i+p_o)/2$ and solve one equation per segment,
+
+$$
+R=(p_i-p_o)-(M_o-M_i)-\rho_{h,m}g\Delta z
+-\frac{f_{D,m}\rho_{b,m}j_m^2\Delta s}{2D}=0.
+$$
+
+The safeguarded secant iteration uses the local pressure gradient for its
+initial guess. All pressure evaluations must stay inside the fluid's
+declared pressure range. Accept $|R|$ up to $10^{-9}$ Pa plus
+$16\epsilon\max(p_i,p_o)$ for floating-point precision $\epsilon$.
+Adjacent faces share the same momentum flux, so acceleration sums to
+$M_{out}-M_{in}$ over the whole pipe.
+
+At fixed rates the differential equation becomes singular at
+$d(p+M)/dp=0$. At each face and arithmetic midpoint, estimate this
+derivative using the smaller available one-sided slope over a relative
+pressure step of $10^{-6}$ truncated at the PVT bounds. Reject unresolved
+slopes or a margin at or below $10^{-5}$. This is a local subcritical
+check. Refine the discretization near phase changes and pressure extrema
+to check for behavior between samples.
+
+The report exposes `gravity_pa`, `friction_pa`, `acceleration_pa`,
+`residual_pa` for the overall pressure balance and
+`max_segment_residual_pa` for the largest absolute segment imbalance.
+For a flowing pipe, `profile` lists the inlet first, then each successive
+face. It includes phase state, local rates, velocities, holdups, densities,
+momentum, friction gradient, Reynolds number and subcritical margin.
+A small residual measures convergence of the discrete equations.
+Estimate spatial error separately by repeating with more segments.
+
+## Verification and limits
+
+For ideal gas in a horizontal pipe with fixed $f_D$, $M=K/p$ where
+$K=(\dot m/a)^2 RT$ for specific gas constant $R$ and temperature $T$.
+Substitute in momentum conservation and integrate to obtain
+
+$$
+p_i^2-p_o^2-2K\ln(p_i/p_o)=f_D LK/D.
+$$
+
+With $K=10^{10}$ Pa², $D=0.1$ m, $f_D=0.02$, $L=5(12-2\ln 2)$ m
+and $p_o=200000$ Pa, the subcritical solution is $p_i=400000$ Pa.
+Solving for the inlet gives second-order convergence.
+
+| Segments | Absolute inlet error (Pa) |
+|---:|---:|
+| 10 | 26.669 |
+| 20 | 6.771 |
+| 40 | 1.700 |
+| 80 | 0.425 |
+
+An independent two-phase test removes friction and includes elevation.
+Combine an incompressible liquid with ideal gas in homogeneous flow.
+Write $j=A+B/p$, $F=\dot m/a$ and $K=FB$. Then $\rho_h=F/j$ and
+$M=Fj$. Integrating the weight and acceleration terms gives
+
+$$
+Fg\Delta z=\int_{p_o}^{p_i} j(1-K/p^2)\,dp
+=A(p_i-p_o)+B\ln(p_i/p_o)+AK(1/p_i-1/p_o)
++\frac{BK}{2}(1/p_i^2-1/p_o^2).
+$$
+
+For $A=0.5$ m/s, $B=3\times10^6$ Pa m/s and $F=455$ kg/(m² s),
+the same pair of pressures requires a rise of 479.456 m. Acceleration
+accounts for 3,412.5 Pa. Swapping the pressures and negating the rise
+tests downhill compression. In both directions the 160-segment inlet
+pressure error is below 0.4 Pa.
+
+The tests also cover the constant-liquid limit in all three friction
+regimes, downhill pressure recovery, the drift momentum example, wet-gas
+condensation, live-oil gas release, static head, invalid inputs and
+critical-flow rejection.
+
+The model assumes steady cocurrent flow, common pressure, instantaneous
+equilibrium and fixed temperature. It excludes wellbore storage, heat
+transfer calculations, slugging and countercurrent flow. Field use needs
+independent pressure and holdup measurements to validate the chosen PVT,
+friction and drift parameters across the operating range.

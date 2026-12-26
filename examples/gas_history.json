@@ -1,0 +1,11 @@
+{
+  "kind": "gas_history",
+  "schema_version": 1,
+  "z": {"model": "ideal"},
+  "observations": [
+    {"cumulative_production_sm3": 0,        "pressure_pa": 20100000},
+    {"cumulative_production_sm3": 10000000, "pressure_pa": 17900000},
+    {"cumulative_production_sm3": 20000000, "pressure_pa": 15900000},
+    {"cumulative_production_sm3": 30000000, "pressure_pa": 14100000}
+  ]
+}

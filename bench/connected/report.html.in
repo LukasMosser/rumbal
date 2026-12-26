@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Connected black-oil tanks · Rumbal and Darcy</title>
+<style>
+:root {--ink:#183647;--muted:#506674;--grid:#d4e2e6;--sea:#006f69;--orange:#b55518;
+       --wash:#f1f6f6;--selected:#def4ef;--fail:#a72b17;--paper:white;--border:#99abb3}
+@media(prefers-color-scheme:dark){
+  :root {color-scheme:dark;--ink:#def0f8;--muted:#a9c0ce;--grid:#374e5a;--sea:#68d9c7;
+    --orange:#ffb784;--wash:#1d313a;--selected:#164644;--fail:#ff9586;--paper:#11212b;--border:#768f9b}}
+* {box-sizing:border-box}
+body {margin:auto;max-width:1170px;padding:28px clamp(14px,4vw,48px);color:var(--ink);background:var(--paper);
+  font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,.bar,.legend,.step {display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+header,.bar {justify-content:space-between}
+h1,h2,p {margin:0} h1 {font-size:clamp(24px,4vw,33px);letter-spacing:-.035em}
+h2 {font-size:19px;letter-spacing:-.02em}
+p,.legend {font-size:14px;color:var(--muted)}
+.eyebrow {color:var(--sea);font-size:12px;letter-spacing:.12em;font-weight:700}
+#score {color:var(--sea);font-weight:650}
+#score.fail,#failure {color:var(--fail)} #failure:empty {display:none}
+#overview {margin:6px 0 19px}
+.controls {display:grid;grid-template-columns:1fr 1fr 1.45fr 1fr;gap:12px;
+  padding:12px 0 16px;border-block:1px solid var(--grid)}
+.controls label {min-width:0;font-size:13px;font-weight:650}
+button,select {font:inherit;font-size:15px;font-weight:500;color:inherit;background:var(--paper);cursor:pointer;
+  border-radius:5px;border:1px solid var(--border);min-height:42px;padding:8px}
+select {display:block;width:100%;margin-top:4px}
+button:disabled {opacity:.4;cursor:default}
+button:not(:disabled):hover {background:var(--selected)}
+:focus-visible {outline:3px solid var(--sea);outline-offset:2px}
+.bar {margin:16px 0 4px}
+.legend span {display:flex;align-items:center;gap:7px}
+.line:before,.dot:before {display:inline-block;content:"";width:25px;border-top:3px solid var(--sea)}
+.dot:before {width:9px;height:9px;border:2px solid var(--orange);border-radius:50%}
+svg {display:block;width:100%;height:246px;font-size:12px;fill:var(--muted);cursor:crosshair}
+.step {margin:12px 0;background:var(--wash);padding:10px 14px;border-radius:6px;gap:10px}
+.step button {width:42px;font-size:18px;padding:0}
+input[type=range] {accent-color:var(--sea);cursor:pointer;flex:1;min-width:80px}
+#selection {font-weight:650} #state {color:var(--muted)}
+.scroll {overflow:auto}
+table {border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap}
+th,td {text-align:right;border-bottom:1px solid var(--grid);padding:8px}
+th:first-child {text-align:left}
+thead {color:var(--muted);font-size:13px}
+tbody th {font-weight:500;padding-block:1px}
+tbody button {font-size:inherit;border:0;padding:4px 2px;min-height:32px;color:var(--sea);background:transparent}
+tbody button:hover {text-decoration:underline}
+tr.group th {padding:7px;background:var(--wash);font-weight:650}
+tr.selected {background:var(--selected)}
+tr.selected button {font-weight:700}
+td {font:14px ui-monospace,monospace}
+details {margin:16px 0} summary {cursor:pointer;font-weight:600;padding:5px 0}
+footer {border-top:1px solid var(--grid);padding:15px 0}
+footer p+p {margin-top:8px}
+@media(max-width:900px){.controls {grid-template-columns:repeat(2,1fr)}}
+@media(max-width:620px){
+  body {padding-top:16px}.controls {gap:8px}.step {gap:6px;padding:8px}.step div {width:100%}
+  th,td {font-size:12px;padding-inline:6px}svg {height:212px}.bar {gap:6px}}
+@media(max-width:480px){.controls {grid-template-columns:1fr}}
+@media(pointer:coarse){button,select,tbody button {min-height:44px}}
+</style>
+<header>
+  <div><div class="eyebrow">RUMBAL / DARCY</div><h1>Connected tanks and aquifers</h1></div>
+  <div id="score"></div>
+</header>
+<noscript>Enable JavaScript to inspect this offline report.</noscript>
+<p id="overview"></p>
+<div class="controls">
+  <label>Case<select id="case"></select></label>
+  <label>Tank, connection or field<select id="subject"></select></label>
+  <label>Quantity<select id="quantity"></select></label>
+  <label>Chart view<select id="view">
+    <option value="both">Both solvers</option><option value="delta">Rumbal − Darcy</option>
+  </select></label>
+</div>
+<div class="bar">
+  <h2 id="metric"></h2>
+  <div class="legend" id="legend"><span class="line">Rumbal</span><span class="dot">Darcy</span></div>
+</div>
+<svg id="chart" role="img" aria-labelledby="metric" aria-describedby="note"></svg>
+<p id="note"></p>
+<div class="step">
+  <div aria-live="polite"><span id="selection"></span> <span id="state"></span></div>
+  <button id="prev" aria-label="Previous timestep">←</button>
+  <input type="range" min="1" step="1" id="step" aria-label="Selected timestep">
+  <button id="next" aria-label="Next timestep">→</button>
+</div>
+<p id="failure" role="status"></p>
+<h2 id="comparison"></h2>
+<div class="scroll">
+  <table aria-labelledby="comparison">
+    <thead><tr><th scope="col" id="scope"></th><th scope="col">Rumbal</th>
+      <th scope="col">Darcy</th><th scope="col">Rumbal − Darcy</th></tr></thead>
+    <tbody id="across"></tbody>
+  </table>
+</div>
+<details open>
+  <summary id="details"></summary>
+  <div class="scroll">
+    <table aria-labelledby="details">
+      <thead><tr><th scope="col">Quantity</th><th scope="col">Rumbal</th>
+        <th scope="col">Darcy</th><th scope="col">Rumbal − Darcy</th></tr></thead>
+      <tbody id="values"></tbody>
+    </table>
+  </div>
+</details>
+<footer>
+  <p>Pressures are absolute. Saturations are fractions. A positive connection rate follows the arrow. Net inflow is positive into the selected tank. Step residuals equal inventory change plus production minus injection and net inflow. Cumulative residuals start at initialization. The field balance includes all numerical aquifer cells and cancels internal transfers.</p>
+  <p>Darcy cell inventories and intercell flows are reconstructed from reported block states, fluid tables and upstream mobilities. Rounding of block output affects the local residuals. The field inventory uses initial storage, cumulative well transfers and Darcy’s native balance diagnostic at each replayed schedule endpoint.</p>
+  <p>Relative residuals use the largest of available component volume, cumulative production and one FIELD unit converted to standard m³. Available volume includes initial storage, injection and incoming intercell transfers for each block. Internal transfers cancel at field level.</p>
+  <p>These synthetic cases test numerical agreement. Field accuracy requires independent measurements.</p>
+</footer>
+<script type="application/json" id="data">@@DATA@@</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const {cases,summary} = JSON.parse($("data").textContent);
+const scenario = $("case"), subject = $("subject"), quantity = $("quantity");
+const chart = $("chart"), step = $("step");
+const pretty = name => name[0].toUpperCase() + name.slice(1).replaceAll("_"," ");
+const sci = x => x===0 ? "0" : x.toExponential(3);
+const format = x => Math.abs(x)<1e-5 ? sci(x) : x.toPrecision(12);
+const groups = {"Block state":[
+  ["pressure_pa","Pressure","Pa"],["bhp_pa","Bottomhole pressure","Pa"],
+  ["so","Oil saturation",""],["sw","Water saturation",""],["sg","Gas saturation",""],
+  ["rs","Dissolved gas ratio","m³ gas/m³ oil"],["rv","Vaporized oil ratio","m³ oil/m³ gas"]
+]};
+for (const [suffix,label,unit] of [
+  ["rate_sm3_s","Signed rate","std m³/s"],["transfer_sm3","Cumulative transfer","std m³"],
+  ["inventory_sm3","Inventory","std m³"],["net_inflow_sm3","Cumulative net inflow","std m³"],
+  ["produced_sm3","Cumulative production","std m³"],["injected_sm3","Cumulative injection","std m³"],
+  ["step_balance_sm3","Step residual","std m³"],["balance_sm3","Cumulative residual","std m³"],
+  ["relative_step_balance","Relative step residual",""],["relative_balance","Relative cumulative residual",""]
+]) groups[label] = ["oil","water","gas"].map(c => [c+"_"+suffix,pretty(c)+" "+label.toLowerCase(),unit]);
+const fields = Object.values(groups).flat();
+const names = {tank:"Tanks",connection:"Connections",field:"Field"};
+const caption = (label,unit) => label + (unit ? " ("+unit+")" : "");
+
+$("score").textContent = (summary.steps-summary.failed_steps)+" of "+summary.steps+" timesteps passed";
+$("score").classList.toggle("fail",!!summary.failed_steps);
+$("overview").textContent = Object.keys(cases).length+" cases · "+summary.cell_steps+" block observations · "
+  +summary.connection_steps+" connection observations. Maximum differences were "
+  +sci(summary.max_abs.pressure_pa)+" Pa in pressure and "+sci(summary.max_abs.saturation)+" in saturation.";
+for (const name of Object.keys(cases)) scenario.add(new Option(pretty(name),name));
+const firstFailure = Object.keys(cases).find(name => summary.cases[name].failed_steps);
+if (firstFailure) scenario.value = firstFailure;
+else if (cases.aquifer_chain) scenario.value = "aquifer_chain";
+
+let days,series,current,index,positions;
+function addRow(body,label,pair,selected,action) {
+  const row = body.insertRow(), header = document.createElement("th"), button = document.createElement("button");
+  header.scope = "row";
+  button.textContent = label;
+  button.onclick = action;
+  if (selected) row.className = "selected";
+  header.append(button);
+  row.append(header);
+  const [a,b] = pair;
+  for (const [value,style] of [[a,format],[b,format],[a-b,sci]]) {
+    const cell = row.insertCell();
+    cell.textContent = style(value);
+    cell.title = String(value);
+  }
+}
+function table() {
+  const key = quantity.value, [,label,unit] = fields.find(([k])=>k===key);
+  $("comparison").textContent = caption(label,unit)+" · Day "+days[index];
+  $("scope").textContent = current.scope==="connection" ? "Connection" : "Location";
+  $("across").replaceChildren();
+  series.forEach((s,i)=>{
+    if (s.rows[index][key]) addRow($("across"),s.label,s.rows[index][key],s===current,()=>{
+      subject.value = i;
+      chooseSubject();
+      subject.focus();
+    });
+  });
+  $("details").textContent = "All quantities · "+current.label+" · Day "+days[index];
+  const body = $("values");
+  body.replaceChildren();
+  for (const [name,metrics] of Object.entries(groups)) {
+    const available = metrics.filter(([key])=>current.rows[index][key]);
+    if (!available.length) continue;
+    const heading = body.insertRow(), th = document.createElement("th");
+    heading.className = "group";
+    th.colSpan = 4; th.textContent = name; heading.append(th);
+    for (const [metric,text,units] of available) {
+      addRow(body,caption(text,units),current.rows[index][metric],key===metric,()=>{
+        quantity.value = metric;
+        selectStep(index);
+        quantity.focus();
+      });
+    }
+  }
+}
+
+function plot() {
+  const key = quantity.value, delta = $("view").value==="delta";
+  const [,label,unit] = fields.find(([k])=>k===key);
+  const pressure = key.endsWith("_pa") && !delta;
+  const scale = pressure ? 1e-6 : 1;
+  const pairs = current.rows.map(r=>r[key]);
+  const a = pairs.map(([a,b])=>delta ? a-b : a*scale);
+  const b = delta ? [] : pairs.map(([,b])=>b*scale);
+  $("metric").textContent = current.label+" · "+(delta ? "Δ " : "")+caption(label,pressure ? "MPa" : unit);
+  $("legend").style.display = delta ? "none" : "flex";
+  $("note").textContent = delta ? "Positive differences mean Rumbal is higher. Select a point to inspect the step."
+    : "Hollow markers show Darcy at every step. Choose Rumbal − Darcy to inspect small differences.";
+  const width=chart.clientWidth, height=chart.clientHeight;
+  const left=84,right=width-20,top=12,bottom=height-46;
+  let low=Math.min(...a,...b), high=Math.max(...a,...b);
+  if (delta || key.includes("balance")) {low=Math.min(low,0);high=Math.max(high,0);}
+  const magnitude=Math.max(Math.abs(high),Math.abs(low));
+  const pad=(high-low>magnitude*1e-8 ? (high-low)*0.1 : magnitude*0.001) || 1e-8;
+  low-=pad; high+=pad;
+  const y = v => bottom-(v-low)/(high-low)*(bottom-top);
+  const duration = days.at(-1)-days[0];
+  positions = days.map(d=>duration ? left+(d-days[0])/duration*(right-left) : (left+right)/2);
+  const decimals = Math.max(0,Math.ceil(-Math.log10((high-low)/4))+1);
+  const tick = v => decimals>6 || Math.abs(v)>=1e6 ? sci(v) : v.toFixed(decimals);
+  const grid = (v,color) => '<path d="M'+left+' '+y(v)+'H'+right+'" stroke="var(--'+color+')"/>';
+  let svg="";
+  for(let j=0;j<=4;j++) {
+    const v=low+(high-low)*j/4;
+    svg+=grid(v,"grid")+'<text x="'+(left-7)+'" y="'+(y(v)+4)+'" text-anchor="end">'+tick(v)+'</text>';
+  }
+  if(low<0 && high>0) svg+=grid(0,"border");
+  let last=-Infinity;
+  positions.forEach((x,i)=>{
+    if (i!==days.length-1 && (x-last<34 || right-x<34)) return;
+    svg+='<text text-anchor="middle" x="'+x+'" y="'+(bottom+18)+'">'+days[i]+'</text>';
+    last=x;
+  });
+  svg+='<text text-anchor="middle" x="'+((left+right)/2)+'" y="'+(height-4)+'">Elapsed days</text>';
+  svg+='<path d="M'+positions[index]+' '+top+'V'+bottom+'" stroke="var(--muted)" stroke-dasharray="4 3"/>';
+  svg+='<polyline points="'+a.map((v,i)=>positions[i]+","+y(v)).join(" ")+'" stroke="var(--sea)" stroke-width="2.6" fill="none"/>';
+  const dot = (v,i,color,r) => '<circle cx="'+positions[i]+'" cy="'+y(v)+'" r="'+r+'" fill="none" stroke="var(--'+color+')" stroke-width="2.2"/>';
+  b.forEach((v,i)=>{svg+=dot(v,i,"orange",4.6);});
+  if(delta) a.forEach((v,i)=>{svg+=dot(v,i,"sea",2.6);});
+  svg+=dot(a[index],index,"ink",8.5);
+  chart.innerHTML=svg;
+}
+
+function selectStep(i) {
+  index=Math.max(0,Math.min(days.length-1,i));
+  const row=current.rows[index];
+  step.value=index+1;
+  $("prev").disabled=index===0;
+  $("next").disabled=index===days.length-1;
+  $("selection").textContent="Step "+(index+1)+" of "+days.length+" · Day "+days[index];
+  const phase={oil:"Oil",gas:"Gas",both:"Oil + gas",water:"Water only"}[row.phase];
+  const water=phase && row.phase!=="water" && row.sw[0]>0 ? " + water" : "";
+  $("state").textContent=phase ? phase+water+" · "+pretty(row.control).replace("Bhp","BHP") : "";
+  const failed=series.filter(s=>s.rows[index].failures);
+  $("failure").textContent=failed.length ? "Outside tolerance. "+failed.map(s=>s.label+" — "+s.rows[index].failures).join(" · ") : "";
+  plot();
+  table();
+}
+function chooseSubject() {
+  current=series[+subject.value];
+  const previous=quantity.value;
+  quantity.replaceChildren();
+  for (const [label,metrics] of Object.entries(groups)) {
+    const group=document.createElement("optgroup");
+    group.label=label;
+    for (const [key,text] of metrics) {
+      if (current.rows.every(r=>r[key])) group.append(new Option(text,key));
+    }
+    if (group.childElementCount) quantity.append(group);
+  }
+  if (Array.from(quantity.options).some(o=>o.value===previous)) quantity.value=previous;
+  else if (current.scope==="connection") {
+    const moving=["water","oil","gas"].find(c=>current.rows.some(row=>row[c+"_rate_sm3_s"][0]!==0));
+    quantity.value=(moving || "water")+"_rate_sm3_s";
+  }
+  else if (current.scope==="field") quantity.value="water_relative_step_balance";
+  selectStep(index);
+}
+function chooseCase() {
+  ({days,series}=cases[scenario.value]);
+  step.max=days.length;
+  subject.replaceChildren();
+  for (const [scope,label] of Object.entries(names)) {
+    const group=document.createElement("optgroup");
+    group.label=label;
+    series.forEach((s,i)=>{if(s.scope===scope) group.append(new Option(s.label,i));});
+    if (group.childElementCount) subject.append(group);
+  }
+  index=days.findIndex((_,i)=>series.some(s=>s.rows[i].failures));
+  if(index<0) index=Math.floor((days.length-1)/2);
+  else subject.value=series.findIndex(s=>s.rows[index].failures);
+  chooseSubject();
+}
+scenario.onchange=chooseCase;
+subject.onchange=chooseSubject;
+quantity.onchange=()=>selectStep(index);
+$("view").onchange=plot;
+$("prev").onclick=()=>selectStep(index-1);
+$("next").onclick=()=>selectStep(index+1);
+step.oninput=()=>selectStep(+step.value-1);
+chart.onclick=e=>{
+  const x=e.clientX-chart.getBoundingClientRect().left;
+  selectStep(positions.reduce((best,pos,i)=>Math.abs(x-pos)<Math.abs(x-positions[best]) ? i : best,0));
+};
+window.addEventListener("resize",plot);
+chooseCase();
+</script>
+</html>

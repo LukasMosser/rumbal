@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Native coupling · Rumbal and Darcy</title>
+<style>
+:root{
+ color-scheme:light dark;--ink:#163440;--muted:#526774;--paper:#fff;--wash:#eff5f6;--line:#d3e1e5;
+ --teal:#006c69;--amber:#b85919;--highlight:#d9f3ed;--edge:#9cafb9;--fail:#a12315
+}
+@media(prefers-color-scheme:dark){
+ :root{--ink:#e8f4f7;--muted:#afc2cb;--paper:#102029;--wash:#1b313c;--line:#314652;
+ --teal:#72dbcd;--amber:#ffb574;--highlight:#164644;--edge:#668696;--fail:#ff938e}
+}
+*{box-sizing:border-box}
+body{margin:auto;max-width:1180px;padding:26px clamp(12px,4vw,46px);background:var(--paper);color:var(--ink);
+ font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,.bar,.step,.legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.bar{justify-content:space-between}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(25px,4vw,34px);letter-spacing:-.035em}
+h2{font-size:19px;letter-spacing:-.025em}
+h3{font-size:15px}
+.tag{font-size:12px;letter-spacing:.13em;font-weight:750;color:var(--teal)}
+p,.legend{font-size:14px;color:var(--muted)}
+p+p{margin-top:6px}
+#overview{margin:4px 0 17px}
+a,button,.ok{color:var(--teal)}
+.ok,.fail{font-weight:650}
+.fail{color:var(--fail)}
+.inputs{display:grid;grid-template-columns:1fr 1.3fr 1.5fr 1fr;gap:12px;padding:12px 0 17px;border-block:1px solid var(--line)}
+label{min-width:0;font-size:13px;font-weight:650}
+button,select{min-height:39px;border:1px solid var(--edge);background:var(--paper);font:inherit;font-size:15px;
+ font-weight:550;padding:6px 9px;border-radius:5px;cursor:pointer}
+select{display:block;width:100%;color:var(--ink);margin-top:4px}
+:disabled{opacity:.48;cursor:default}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+button:hover:not(:disabled){background:var(--highlight)}
+.bar{margin:16px 0 6px}
+.legend span[hidden]{display:none}.legend span{display:flex;align-items:center;gap:7px}
+.trace:before,.dot:before{content:"";width:24px;border-top:3px solid var(--teal)}
+.dot:before{border:2px solid var(--amber);height:10px;width:10px;border-radius:50%}
+svg{display:block;width:100%;height:244px;fill:var(--muted);font:12px system-ui,sans-serif;cursor:crosshair}
+.step{background:var(--wash);padding:10px 14px;border-radius:7px;gap:8px;margin:12px 0 19px}
+.step button{padding-inline:12px}
+input[type=range]{flex:1;min-width:100px;accent-color:var(--teal);cursor:pointer}
+.scroll{overflow:auto}
+table{border-collapse:collapse;width:100%;white-space:nowrap}
+th,td{text-align:right;font-size:14px;padding:7px 9px;border-bottom:1px solid var(--line)}
+td{font:14px ui-monospace,monospace}
+th:first-child{text-align:left}
+thead th{font-size:13px;color:var(--muted)}
+tbody th{font-weight:550}
+tbody button{background:transparent;min-height:30px;border:0;padding:0;font-size:inherit}
+tbody button:hover{text-decoration:underline}
+tr.picked{background:var(--highlight)}
+th:has(button){padding-block:4px}
+.track{display:inline-block;width:85px;height:9px;background:var(--line);border-radius:3px;margin-right:10px}
+.fill{display:block;background:var(--teal);height:100%;border-radius:inherit}
+details{margin-top:15px}
+summary{cursor:pointer;font-size:16px;font-weight:650}
+#checks{margin-top:19px;border-top:1px solid var(--line)}
+#checks p{margin:5px 0 10px}
+footer{border-top:1px solid var(--line);margin-top:20px;padding:15px 0}
+@media(max-width:920px){.inputs{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:630px){
+ .step div{width:100%}.step{padding:8px;gap:6px}body{padding-top:14px}
+ th,td{padding-inline:6px;font-size:12px}svg{height:210px}.track{width:48px}
+}
+@media(max-width:470px){.inputs{grid-template-columns:1fr}#peak{width:100%}}
+@media(pointer:coarse){button,select,tbody button{min-height:44px}}
+</style>
+<header>
+ <div><div class="tag">RUMBAL / DARCY</div><h1>Native well coupling</h1></div>
+ <a id="status" href="#checks"></a>
+</header>
+<noscript>Enable JavaScript to explore the offline results.</noscript>
+<p id="overview"></p>
+<div class="inputs">
+ <label>Case<select id="case"></select></label>
+ <label>Location<select id="location"></select></label>
+ <label>Quantity<select id="quantity"></select></label>
+ <label>View<select id="view"><option value="both">Both solves</option><option value="delta">Tank − Darcy</option></select></label>
+</div>
+<div class="bar">
+ <h2 id="title"></h2>
+ <div class="legend" id="legend"><span id="tankTrace" class="trace">Tank</span><span class="dot">Darcy CPU</span></div>
+</div>
+<svg id="chart" role="img" aria-labelledby="title" aria-describedby="note"></svg>
+<p id="note"></p>
+<div class="step">
+ <div aria-live="polite"><h3 id="selection"></h3><p id="interval"></p></div>
+ <button id="prev" aria-label="Previous interval">←</button>
+ <input type="range" step="1" id="step" aria-label="Selected step">
+ <button id="next" aria-label="Next interval">→</button>
+ <button id="peak">Largest difference</button>
+</div>
+<div class="bar"><h2 id="comparison"></h2><p id="mode"></p></div>
+<div class="scroll">
+ <table aria-labelledby="comparison"><thead><tr><th scope="col">Location</th><th scope="col">Tank</th>
+ <th scope="col">Darcy CPU</th><th scope="col">Tank − Darcy</th><th scope="col" id="share">Well share</th></tr></thead>
+ <tbody id="across"></tbody></table>
+</div>
+<details>
+ <summary id="all"></summary>
+ <div class="scroll"><table aria-labelledby="all">
+ <thead><tr><th scope="col">Quantity</th><th scope="col">Tank</th><th scope="col">Darcy CPU</th><th scope="col">Tank − Darcy</th></tr></thead>
+ <tbody id="values"></tbody></table></div>
+</details>
+<section id="checks">
+ <div class="bar"><h2 id="checktitle">CPU and GPU checks</h2>
+ <label>Acceptance checks<select id="range"><option value="case">Selected case</option><option value="suite">All cases</option></select></label></div>
+ <p id="hardware"></p>
+ <div class="scroll"><table aria-labelledby="checktitle"><thead><tr>
+ <th scope="col">Maximum absolute error</th><th scope="col">Tank vs CPU</th><th scope="col">CPU vs GPU</th>
+ <th scope="col">Limit</th><th scope="col">Result</th>
+ </tr></thead><tbody id="audit"></tbody></table></div>
+</section>
+<footer>
+ <p>Profiles compare the tank solution and native Darcy CPU run at the same times. Both use the same surface hydraulics. GPU data provide per-case maxima only. These synthetic checks measure numerical agreement and conservation.</p>
+ <p>Component rates use standard m³/day. Interval volumes and inventories use standard m³. Saturation and normalized ledger errors are fractions. The share column gives each completion’s fraction of its native well’s active component stream. A dash means the value is unavailable or undefined, including the tank BHP of a scheduled shut well.</p>
+ <p>The GPU comparison uses the same tolerances for shared checks. A missing GPU cell indicates a metric recorded only in the paired tank comparison.</p>
+</footer>
+<script type="application/json" id="data">@@DATA@@</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const {cases,rows,limits,cuda_limits,gpu,cuda,source,prior_startup}=JSON.parse($("data").textContent);
+const scenario=$("case"),locationBox=$("location"),quantity=$("quantity"),view=$("view"),step=$("step"),chart=$("chart");
+const pretty=s=>s[0].toUpperCase()+s.slice(1).replaceAll("_"," ");
+const fmt=v=>v==null?"—":v===0?"0":Math.abs(v)<1e-5?v.toExponential(4):String(+v.toPrecision(11));
+const sci=v=>v==null?"—":v===0?"0":v.toExponential(4);
+const title=s=>s.scope==="steps"?"Field":s.scope==="blocks"?"Block "+s.block:
+  s.scope==="wells"?s.well+" · "+(s.role==="producer"?"producer":s.role+" injector"):s.well+" · block "+s.block;
+const names={pressure_pa:"Block pressure",bhp_pa:"Bottom-hole pressure",head_pa:"Hydrostatic head",
+  so:"Oil saturation",sw:"Water saturation",sg:"Gas saturation",rs:"Dissolved gas ratio",rv:"Vaporized oil ratio",
+  cnv:"Cell convergence",material_balance:"Material balance",trials:"Pressure trials",newton_iterations:"Newton iterations",
+  linear_iterations:"Linear iterations"};
+const suffix={sm3_s:"rate",sm3:"interval volume",produced_sm3:"cumulative production",injected_sm3:"cumulative injection",
+  exported_sm3:"cumulative export",inventory_sm3:"inventory",field_balance:"cumulative balance error",step_balance:"interval balance error"};
+for(const c of ["oil","water","gas"]){
+  for(const [key,value] of Object.entries(suffix)) names[c+"_"+key]=pretty(c)+" "+value;
+}
+function caption(key,s,mpa=false){
+  const text=s.scope==="blocks"&&/^(oil|water|gas)_sm3$/.test(key)?pretty(key.split("_")[0])+" inventory":names[key];
+  const unit=key.endsWith("_pa")?(mpa?"MPa":"Pa"):key.endsWith("_sm3_s")?"std m³/day":key.endsWith("_sm3")?"std m³":
+    key==="rs"?"m³ gas/m³ oil":key==="rv"?"m³ oil/m³ gas":"";
+  return text+(unit?" ("+unit+")":"");
+}
+const checkNames={pressure_pa:"Block pressure (Pa)",bhp_pa:"Well pressure (Pa)",head_pa:"Completion head (Pa)",
+  saturation:"Phase saturation",rs:"Dissolved gas ratio",rv:"Vaporized oil ratio",relative_inventory:"Scaled inventory",
+  relative_rate:"Scaled rate",relative_volume:"Scaled volume",relative_transfer:"Scaled transfer",
+  cell_balance:"Block balance",field_balance:"Field balance",step_balance:"Interval balance",
+  coupling_pa:"Coupling or pipe residual (Pa)",cnv:"Cell convergence",material_balance:"Material balance"};
+const passed=cases.filter(c=>c.passed&&c.gpu.passed).length;
+$("status").textContent=passed+" of "+cases.length+" cases pass CPU and GPU checks ↓";
+$("status").className=passed===cases.length?"ok":"fail";
+$("overview").textContent=rows.steps+" intervals · "+rows.blocks+" block states · "+rows.wells+" well readings · "+rows.completions+" completion readings";
+cases.forEach((c,i)=>scenario.add(new Option(pretty(c.case)+(c.passed&&c.gpu.passed?"":" · failed"),i)));
+let initial=cases.findIndex(c=>!c.passed||!c.gpu.passed);
+if(initial<0) initial=cases.findIndex(c=>c.case==="vertical_flood");
+scenario.value=String(Math.max(0,initial));
+let model,current,index,peak,positions;
+const at=(s,i)=>s.rows[i-(s.scope==="blocks"?0:1)];
+const first=s=>s.scope==="blocks"?0:1;
+const scale=k=>k.endsWith("_sm3_s")?86400:1;
+const pair=(s,k,i)=>at(s,i).values[k].map(v=>v==null?null:v*scale(k));
+function cell(row,text,action){
+  const th=document.createElement("th");
+  th.scope="row";
+  if(action){
+    const b=document.createElement("button"); b.textContent=text;b.onclick=action;th.append(b);
+  }else th.textContent=text;
+  row.append(th);
+}
+function paired(body,name,values,picked,action){
+  const r=body.insertRow();cell(r,name,action);
+  if(picked)r.className="picked";
+  const [a,b]=values;
+  for(const [value,format] of [[a,fmt],[b,fmt],[a==null?null:a-b,sci]]){
+    const col=r.insertCell();col.textContent=format(value);
+    if(value!=null)col.title=String(value);
+  }
+  return r;
+}
+function audit(){
+  const group=$("range").value==="suite"?cases:[model], body=$("audit");
+  $("checktitle").textContent=(group.length>1?"All cases":pretty(model.case))+" · CPU and GPU checks";
+  const trials=group.reduce((n,c)=>n+c.trials,0);
+  $("hardware").textContent=gpu.split(",")[0]+" · CUDA "+cuda+" · "+trials+" native CPU trial evaluations. "+
+    (prior_startup?"This archived GPU run predates the injector startup correction. ":"")+
+    (source==="saved"?"Paired CPU observations were replayed. ":"")+"Checks are ordered by the fraction of the limit used.";
+  const data=Object.keys(limits).map(k=>{
+    const a=Math.max(...group.map(c=>c.maxima[k]));
+    const b=k in cuda_limits?Math.max(...group.map(c=>c.gpu.maxima[k])):null;
+    return {k,a,b,u:Math.max(a,b||0)/limits[k]};
+  });
+  body.replaceChildren();
+  for(const {k,a,b,u} of data.sort((a,b)=>b.u-a.u)){
+    const r=body.insertRow();cell(r,checkNames[k]||pretty(k));
+    for(const x of [a,b,limits[k]])r.insertCell().textContent=sci(x);
+    const status=r.insertCell(); status.textContent=u<=1?"Pass":"Fail";status.className=u<=1?"ok":"fail";
+  }
+}
+function tables(){
+  const k=quantity.value;
+  const split=["wells","completions"].includes(current.scope)&&/_sm3(_s)?$/.test(k);
+  $("share").hidden=!split;
+  const across=$("across"),values=$("values");
+  across.replaceChildren();values.replaceChildren();
+  const wells=model.streams.filter(s=>s.scope==="wells");
+  const parts=w=>model.streams.filter(s=>s.scope==="completions"&&s.well===w.well);
+  const group=split?wells.flatMap(w=>[w,...parts(w)]):model.streams.filter(s=>s.scope===current.scope);
+  const focus=wells.find(s=>s.well===current.well);
+  $("mode").textContent=focus?focus.well+" · "+pretty(at(focus,index).mode):"";
+  $("comparison").textContent=caption(k,current)+" · Day "+fmt(model.times[index]/86400);
+  for(const s of group){
+    const vals=pair(s,k,index);
+    const r=paired(across,s.scope==="completions"&&split?"↳ Block "+s.block:title(s),vals,s===current,()=>{
+      locationBox.value=String(model.streams.indexOf(s)); chooseLocation(k);
+    });
+    if(split){
+      const col=r.insertCell();
+      if(s.scope==="wells"){
+        col.textContent=pretty(at(s,index).mode);
+      }else{
+        const parent=wells.find(w=>w.well===s.well), q=pair(parent,k,index)[1];
+        if(!q){col.textContent="—";continue;}
+        const pct=100*vals[1]/q;
+        const rail=document.createElement("span"), fill=document.createElement("span");
+        rail.className="track";fill.className="fill";fill.style.width=Math.min(100,pct)+"%";
+        rail.append(fill);col.append(rail,pct.toFixed(2)+"%");
+      }
+    }
+  }
+  $("all").textContent="All quantities · "+title(current);
+  for(const key of Object.keys(at(current,index).values)){
+    paired(values,caption(key,current),pair(current,key,index),key===k,()=>{quantity.value=key;select(index);});
+  }
+}
+function plot(){
+  const k=quantity.value, begin=first(current);
+  const samples=current.rows.map((_,j)=>pair(current,k,begin+j));
+  const single=samples.every(p=>p[0]==null);
+  view.disabled=single;
+  if(single)view.value="both";
+  view.options[0].textContent=single?"Darcy CPU":"Both solves";
+  const delta=view.value==="delta",mpa=!delta&&k.endsWith("_pa"),factor=mpa?1e-6:1;
+  const a=samples.map(([x,y])=>x==null?null:delta?x-y:x*factor);
+  const b=delta?[]:samples.map(p=>p[1]*factor);
+  $("title").textContent=title(current)+" · "+(delta?"Δ ":"")+caption(k,current,mpa);
+  $("legend").style.display=delta?"none":"flex";
+  $("tankTrace").hidden=single;
+  $("note").textContent=single?"This diagnostic is available for the native CPU solve only.":
+    delta?"Positive differences mean the tank value is higher. Missing samples indicate a shut well.":
+    "Select a point to inspect the interval. Use Tank − Darcy to magnify small differences.";
+  const left=102,right=Math.max(left+20,chart.clientWidth-22),top=15,bottom=chart.clientHeight-33;
+  const xmax=model.times.at(-1);
+  positions=model.times.slice(begin).map(t=>left+(right-left)*t/xmax);
+  const all=a.concat(b).filter(x=>x!=null);
+  let svg="";
+  const text=(x,y,value,align="middle")=>'<text text-anchor="'+align+'" x="'+x+'" y="'+y+'">'+value+'</text>';
+  if(all.length){
+    let lo=Math.min(...all),hi=Math.max(...all);
+    if(delta||k.includes("balance")){lo=Math.min(lo,0);hi=Math.max(hi,0);}
+    const mag=Math.max(Math.abs(lo),Math.abs(hi)), span=hi-lo;
+    const pad=(span>mag*1e-8?span*.09:mag*.001)||1e-8;
+    lo-=pad;hi+=pad;
+    const y=v=>bottom-(v-lo)/(hi-lo)*(bottom-top),spacing=(hi-lo)/4;
+    function tick(v){
+      if(Math.abs(v)<spacing*1e-9)return "0";
+      const digits=Math.max(0,1-Math.floor(Math.log10(spacing)));
+      if(digits>7||Math.abs(v)>=1e10)return v.toExponential(Math.max(2,1+Math.ceil(Math.log10(Math.abs(v)/spacing))));
+      return String(+v.toFixed(digits));
+    }
+    const grid=(v,color)=>'<path d="M'+left+' '+y(v)+'H'+right+'" stroke="var(--'+color+')"/>';
+    for(let j=0;j<=4;j++){
+      const v=lo+spacing*j;
+      svg+=grid(v,"line")+text(left-9,y(v)+4,tick(v),"end");
+    }
+    if(lo<0&&hi>0)svg+=grid(0,"edge");
+    const j=index-begin;
+    svg+='<path d="M'+positions[j]+' '+top+'V'+bottom+'" stroke="var(--muted)" stroke-dasharray="4 3"/>';
+    const path=values=>values.map((v,i)=>v==null?"":(i&&values[i-1]!=null?"L":"M")+positions[i]+" "+y(v)).join(" ");
+    const dot=(v,i,c,r)=>'<circle cx="'+positions[i]+'" cy="'+y(v)+'" r="'+r+'" fill="none" stroke="var(--'+c+')" stroke-width="2"/>';
+    svg+='<path d="'+path(single?b:a)+'" fill="none" stroke="var(--'+(single?"amber":"teal")+')" stroke-width="2.5"/>';
+    a.forEach((v,i)=>{if(v!=null)svg+=dot(v,i,"teal",1.8);});
+    b.forEach((v,i)=>{svg+=dot(v,i,"amber",4.8);});
+    const selected=a[j]??b[j];
+    if(selected!=null)svg+=dot(selected,j,"ink",8.4);
+  }else svg+=text((left+right)/2,(top+bottom)/2,"No paired observations");
+  svg+=text(left-9,bottom+21,"Day","end")+text(left,bottom+21,"0");
+  let last=left;
+  positions.forEach((x,i)=>{
+    if(i<positions.length-1&&(x-last<34||right-x<34))return;
+    svg+=text(x,bottom+21,fmt(model.times[begin+i]/86400));last=x;
+  });
+  chart.innerHTML=svg;
+  let maximum=-1;
+  samples.forEach(([x,y],i)=>{
+    const m=single?Math.abs(y):x==null?-1:Math.abs(x-y);
+    if(m>maximum){peak=begin+i;maximum=m;}
+  });
+  $("peak").disabled=maximum<=0;
+  $("peak").textContent=maximum>0?(single?"Peak magnitude":"Largest difference")+" · step "+peak:single?"All zero":"Values agree";
+}
+function select(i){
+  index=Math.max(first(current),Math.min(i,model.steps));
+  step.min=first(current);step.max=model.steps;step.value=index;
+  $("prev").disabled=index===first(current);$("next").disabled=index===model.steps;
+  $("selection").textContent=(index?"Step "+index+" of "+model.steps:"Initial state")+" · Day "+fmt(model.times[index]/86400);
+  const field=model.streams.find(s=>s.scope==="steps");
+  $("interval").textContent=index?"Δt "+fmt((model.times[index]-model.times[index-1])/86400)+" d · "+
+      at(field,index).values.trials[1]+" trials":"Before production";
+  plot();tables();
+}
+function chooseLocation(preferred){
+  current=model.streams[+locationBox.value];
+  const keys=Object.keys(current.rows[0].values);
+  const well=model.streams.find(s=>s.scope==="wells"&&s.well===current.well);
+  const target=well?(well.role==="producer"?(current.rows[0].values.oil_sm3_s[1]===0&&current.rows.some(r=>r.values.gas_sm3_s[1]>0)?"gas":"oil"):well.role)+"_sm3_s":keys[0];
+  quantity.replaceChildren();
+  for(const key of keys)quantity.add(new Option(caption(key,current),key));
+  quantity.value=keys.includes(preferred)?preferred:target;
+  select(index);
+}
+function chooseCase(){
+  model=cases[+scenario.value];locationBox.replaceChildren();
+  const groups={wells:"Wells",completions:"Completions",blocks:"Blocks",steps:"Field and ledger"};
+  for(const [scope,label] of Object.entries(groups)){
+    const group=document.createElement("optgroup");group.label=label;
+    model.streams.forEach((s,i)=>{if(s.scope===scope)group.append(new Option(title(s),i));});
+    locationBox.append(group);
+  }
+  const primary=model.streams.findIndex(s=>s.scope==="wells"&&s.role==="water");
+  locationBox.value=String(primary>=0?primary:model.streams.findIndex(s=>s.scope==="wells"));
+  index=1;
+  chooseLocation();audit();
+}
+scenario.onchange=chooseCase;
+locationBox.onchange=()=>chooseLocation();
+quantity.onchange=()=>select(index);
+view.onchange=plot;
+$("range").onchange=audit;
+step.oninput=()=>select(+step.value);
+$("prev").onclick=()=>select(index-1);$("next").onclick=()=>select(index+1);$("peak").onclick=()=>select(peak);
+chart.onclick=e=>{
+  const x=e.clientX-chart.getBoundingClientRect().left;
+  select(first(current)+positions.reduce((a,v,i)=>Math.abs(x-v)<Math.abs(x-positions[a])?i:a,0));
+};
+window.addEventListener("resize",plot);
+chooseCase();
+</script>
+</html>

@@ -1,0 +1,170 @@
+{
+  "kind": "native_production",
+  "schema_version": 1,
+  "fluid": {
+    "pvt": {
+      "oil": {
+        "model": "dead",
+        "points": [
+          {
+            "pressure_pa": 689475.7293168361,
+            "b": 1.15,
+            "viscosity_pa_s": 0.0022
+          },
+          {
+            "pressure_pa": 17236893.232920904,
+            "b": 1.12,
+            "viscosity_pa_s": 0.0026000000000000003
+          },
+          {
+            "pressure_pa": 32405359.277891297,
+            "b": 1.085,
+            "viscosity_pa_s": 0.0028
+          }
+        ]
+      },
+      "gas": {
+        "model": "dry",
+        "points": [
+          {
+            "pressure_pa": 689475.7293168361,
+            "b": 0.16843749999999996,
+            "viscosity_pa_s": 1.2e-05
+          },
+          {
+            "pressure_pa": 9652660.210435705,
+            "b": 0.01167833333333333,
+            "viscosity_pa_s": 1.6e-05
+          },
+          {
+            "pressure_pa": 17926368.962237738,
+            "b": 0.006344479166666665,
+            "viscosity_pa_s": 2.1000000000000002e-05
+          },
+          {
+            "pressure_pa": 26200077.714039773,
+            "b": 0.004603958333333332,
+            "viscosity_pa_s": 2.6e-05
+          },
+          {
+            "pressure_pa": 32405359.277891297,
+            "b": 0.003986354166666665,
+            "viscosity_pa_s": 3e-05
+          }
+        ]
+      },
+      "water": {
+        "reference_pressure_pa": 20684271.879505083,
+        "b": 1.035,
+        "compressibility_pa_inv": 4.3511321319062767e-10,
+        "viscosity_pa_s": 0.0006,
+        "viscosibility_pa_inv": 2.1755660659531384e-10
+      }
+    },
+    "density_kg_m3": {
+      "oil": 800.9231686980069,
+      "water": 1025.1816559334488,
+      "gas": 0.8810154855678076
+    },
+    "min_pressure_pa": 1378951.4586336722,
+    "max_pressure_pa": 31026407.819257624
+  },
+  "network": {
+    "wells": [
+      "P1",
+      "P2"
+    ],
+    "separator": "S",
+    "links": [
+      {
+        "from": "P1",
+        "to": "WH1",
+        "pipe": {
+          "length_m": 1600,
+          "rise_m": 1524.0,
+          "diameter_m": 0.095,
+          "roughness_m": 4.5e-05,
+          "segments": 12,
+          "static_density_kg_m3": 800
+        }
+      },
+      {
+        "from": "WH1",
+        "to": "M",
+        "pipe": {
+          "length_m": 350,
+          "rise_m": 0,
+          "diameter_m": 0.075,
+          "roughness_m": 4.5e-05,
+          "segments": 3,
+          "static_density_kg_m3": 800
+        },
+        "loss_coefficient": 2.5
+      },
+      {
+        "from": "P2",
+        "to": "WH2",
+        "pipe": {
+          "length_m": 1600,
+          "rise_m": 1524.0,
+          "diameter_m": 0.095,
+          "roughness_m": 4.5e-05,
+          "segments": 12,
+          "static_density_kg_m3": 800
+        }
+      },
+      {
+        "from": "WH2",
+        "to": "M",
+        "pipe": {
+          "length_m": 700,
+          "rise_m": 0,
+          "diameter_m": 0.075,
+          "roughness_m": 4.5e-05,
+          "segments": 3,
+          "static_density_kg_m3": 800
+        },
+        "loss_coefficient": 2.5
+      },
+      {
+        "from": "M",
+        "to": "S",
+        "pipe": {
+          "length_m": 1600,
+          "rise_m": 0,
+          "diameter_m": 0.085,
+          "roughness_m": 4.5e-05,
+          "segments": 6,
+          "static_density_kg_m3": 800
+        }
+      }
+    ]
+  },
+  "blocks": [
+    1,
+    2,
+    3
+  ],
+  "wells": [
+    {
+      "id": "P1",
+      "initial_bhp_pa": 11000000.0
+    },
+    {
+      "id": "P2",
+      "initial_bhp_pa": 12000000.0
+    }
+  ],
+  "schedule": [
+    {
+      "duration_s": 259200.0,
+      "steps": 3,
+      "separator_pressure_pa": 3000000.0
+    },
+    {
+      "duration_s": 172800.0,
+      "steps": 2,
+      "separator_pressure_pa": 4000000.0
+    }
+  ]
+}

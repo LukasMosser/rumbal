@@ -1,0 +1,25 @@
+{
+  "version": "flow 2024.10",
+  "command": [
+    "flow",
+    "SPE9.DATA",
+    "--threads-per-process=1"
+  ],
+  "elapsed_s": 18.529866251999998,
+  "exit": 0,
+  "inputs": {
+    "SPE9.DATA": "fb0ff9c203b2ecdb87e75a23cb574e47eaf6576aee2a5c0730f05b13ec39f709",
+    "PERMVALUES.DATA": "355dfe63d2ee7bd8f420701319a1dc55ff4a9c472700687dfb0551fa3b77e381",
+    "TOPSVALUES.DATA": "a6f4b0a7075f22a0790f37f5e921500d682581c3ef91bf5484ca81833108d50d"
+  },
+  "output": {
+    "help.txt": "b68deb96db3c0b41d5ef6ab5cea07190805f6618a9ef23056f8db2b226491a16",
+    "flow.log": "5aff6c3592aec034559be463addde0a6e6dbeed4465114af9253e03f685e3067",
+    "SPE9.UNRST": "7b2104982b41210fe53ddd364416b55cb0ee549caf0fb6201393f35324a0c689",
+    "SPE9.SMSPEC": "1d0bbd6415df182de2d3c1dce26b26b0aae922aba4a99f64e087279ded71ce93",
+    "SPE9.UNSMRY": "7d6a025b01da7078947380fac9c35d3396dfdbd9d5e1810679b3a0646ca3763a",
+    "SPE9.PRT": "b74a68d64e342d69c0c36447a60a73f860c6ad17f7f0207ac375e98597b0a74b",
+    "SPE9.DBG": "ba183e8486d918b64206aea3328b80bd0c35257a87a54977853eb816d8e5ecea",
+    "SPE9.DATA": "a445b40c4bba6f4d94b0c6ce884131cb9956875981bbb8e25228fe8992416b25"
+  }
+}

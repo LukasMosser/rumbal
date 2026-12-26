@@ -1,0 +1,180 @@
+{
+  "kind": "connected_black_oil",
+  "schema_version": 1,
+  "min_pressure_pa": 1378951.4586336722,
+  "max_pressure_pa": 31026407.819257624,
+  "pvt": {
+    "oil": {
+      "model": "dead",
+      "points": [
+        {
+          "pressure_pa": 689475.7293168361,
+          "b": 1.15,
+          "viscosity_pa_s": 0.0022
+        },
+        {
+          "pressure_pa": 17236893.232920904,
+          "b": 1.12,
+          "viscosity_pa_s": 0.0026000000000000003
+        },
+        {
+          "pressure_pa": 32405359.277891297,
+          "b": 1.085,
+          "viscosity_pa_s": 0.0028
+        }
+      ]
+    },
+    "gas": {
+      "model": "dry",
+      "points": [
+        {
+          "pressure_pa": 689475.7293168361,
+          "b": 0.16843749999999996,
+          "viscosity_pa_s": 1.2e-05
+        },
+        {
+          "pressure_pa": 9652660.210435705,
+          "b": 0.01167833333333333,
+          "viscosity_pa_s": 1.6e-05
+        },
+        {
+          "pressure_pa": 17926368.962237738,
+          "b": 0.006344479166666665,
+          "viscosity_pa_s": 2.1000000000000002e-05
+        },
+        {
+          "pressure_pa": 26200077.714039773,
+          "b": 0.004603958333333332,
+          "viscosity_pa_s": 2.6e-05
+        },
+        {
+          "pressure_pa": 32405359.277891297,
+          "b": 0.003986354166666665,
+          "viscosity_pa_s": 3e-05
+        }
+      ]
+    },
+    "water": {
+      "reference_pressure_pa": 20684271.879505083,
+      "b": 1.035,
+      "compressibility_pa_inv": 4.3511321319062767e-10,
+      "viscosity_pa_s": 0.0006,
+      "viscosibility_pa_inv": 2.1755660659531384e-10
+    }
+  },
+  "relperm": {
+    "water_oil": [
+      {
+        "s": 0.18,
+        "kr": 0,
+        "kro": 1
+      },
+      {
+        "s": 0.38,
+        "kr": 0.1,
+        "kro": 0.55
+      },
+      {
+        "s": 0.68,
+        "kr": 0.45,
+        "kro": 0.05
+      },
+      {
+        "s": 1.0,
+        "kr": 1,
+        "kro": 0
+      }
+    ],
+    "gas_oil": [
+      {
+        "s": 0,
+        "kr": 0,
+        "kro": 1
+      },
+      {
+        "s": 0.04,
+        "kr": 0.005,
+        "kro": 0.78
+      },
+      {
+        "s": 0.2,
+        "kr": 0.12,
+        "kro": 0.45
+      },
+      {
+        "s": 0.82,
+        "kr": 1,
+        "kro": 0
+      }
+    ]
+  },
+  "density_kg_m3": {
+    "oil": 800.9231686980069,
+    "water": 1025.1816559334488,
+    "gas": 0.8810154855678076
+  },
+  "tanks": [
+    {
+      "id": "T1",
+      "rock": {
+        "reference_pressure_pa": 20684271.879505083,
+        "pore_volume_m3": 141584.23296000002,
+        "compressibility_pa_inv": 7.251886886510462e-10
+      },
+      "depth_m": 1524.0,
+      "initial": {
+        "pressure_pa": 21718485.473480336,
+        "sw": 0.38,
+        "sg": 0,
+        "rs": 0.0,
+        "rv": 0.0
+      },
+      "aquifer": false
+    },
+    {
+      "id": "T2",
+      "rock": {
+        "reference_pressure_pa": 20684271.879505083,
+        "pore_volume_m3": 141584.23296000002,
+        "compressibility_pa_inv": 7.251886886510462e-10
+      },
+      "depth_m": 1524.0,
+      "initial": {
+        "pressure_pa": 20684271.879505083,
+        "sw": 0.34,
+        "sg": 0,
+        "rs": 0.0,
+        "rv": 0.0
+      },
+      "aquifer": false
+    }
+  ],
+  "connections": [
+    {
+      "from": "T1",
+      "to": "T2",
+      "transmissibility_m3": 7.520354589026678e-13
+    }
+  ],
+  "schedule": [
+    {
+      "duration_s": 259200.0,
+      "steps": 3,
+      "controls": []
+    },
+    {
+      "duration_s": 518400.0,
+      "steps": 6,
+      "controls": [
+        {
+          "tank": "T2",
+          "injection_sm3_s": {
+            "oil": 0,
+            "water": 0.0022081568739999997,
+            "gas": 0.0
+          }
+        }
+      ]
+    }
+  ]
+}

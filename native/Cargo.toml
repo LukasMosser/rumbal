@@ -1,0 +1,15 @@
+[package]
+name = "rumbal-darcy"
+edition = "2021"
+version = "0.1.0"
+publish = false
+description = "In-process Rumbal and Darcy production forecasts"
+
+[features]
+cuda = ["darcy/cuda"]
+
+[dependencies]
+darcy = { path = "../../darcy" }
+rumbal = { path = ".." }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }

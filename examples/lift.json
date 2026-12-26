@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "kind": "lift",
+  "liquid": { "density_kg_m3": 850, "viscosity_pa_s": 0.003 },
+  "pipe": { "length_m": 1800, "diameter_m": 0.085, "rise_m": 1500, "roughness_m": 0.000045 },
+  "outlet_pressure_pa": 2000000,
+  "rate_m3_s": 0.01
+}

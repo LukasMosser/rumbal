@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "kind": "connected_black_oil",
+  "min_pressure_pa": 5000000,
+  "max_pressure_pa": 25000000,
+  "pvt": {
+    "oil": {
+      "model": "live",
+      "branches": [
+        {"rs": 0, "points": [
+          {"pressure_pa": 1000000, "b": 1.04, "viscosity_pa_s": 0.002},
+          {"pressure_pa": 26000000, "b": 1.01, "viscosity_pa_s": 0.0022}
+        ]},
+        {"rs": 80, "points": [
+          {"pressure_pa": 15000000, "b": 1.17, "viscosity_pa_s": 0.0015},
+          {"pressure_pa": 40000000, "b": 1.13, "viscosity_pa_s": 0.0017}
+        ]},
+        {"rs": 100, "points": [
+          {"pressure_pa": 20000000, "b": 1.2, "viscosity_pa_s": 0.0013},
+          {"pressure_pa": 45000000, "b": 1.15, "viscosity_pa_s": 0.0015}
+        ]},
+        {"rs": 120, "points": [
+          {"pressure_pa": 25000000, "b": 1.23, "viscosity_pa_s": 0.0011},
+          {"pressure_pa": 50000000, "b": 1.18, "viscosity_pa_s": 0.0013}
+        ]}
+      ]
+    },
+    "gas": {
+      "model": "dry",
+      "points": [
+        {"pressure_pa": 5000000, "b": 0.035, "viscosity_pa_s": 0.000013},
+        {"pressure_pa": 15000000, "b": 0.012, "viscosity_pa_s": 0.000018},
+        {"pressure_pa": 20000000, "b": 0.01, "viscosity_pa_s": 0.00002},
+        {"pressure_pa": 25000000, "b": 0.0085, "viscosity_pa_s": 0.000022}
+      ]
+    },
+    "water": {
+      "reference_pressure_pa": 20000000, "b": 1, "viscosity_pa_s": 0.001,
+      "compressibility_pa_inv": 1.990099257438116e-9, "viscosibility_pa_inv": 0
+    }
+  },
+  "density_kg_m3": {"oil": 820, "water": 1000, "gas": 0.85},
+  "relperm": {
+    "water_oil": [
+      {"s": 0.20, "kr": 0, "kro": 1},
+      {"s": 0.50, "kr": 0.20, "kro": 0.30},
+      {"s": 1, "kr": 1, "kro": 0}
+    ],
+    "gas_oil": [
+      {"s": 0, "kr": 0, "kro": 1},
+      {"s": 0.25, "kr": 0.08, "kro": 0.35},
+      {"s": 0.80, "kr": 1, "kro": 0}
+    ]
+  },
+  "tanks": [
+    {
+      "id": "west", "depth_m": 1500,
+      "rock": {"reference_pressure_pa": 20000000, "pore_volume_m3": 2000, "compressibility_pa_inv": 2e-9},
+      "initial": {"pressure_pa": 20000000, "sw": 0.25, "sg": 0.15, "rs": 100, "rv": 0}
+    },
+    {
+      "id": "east", "depth_m": 1500,
+      "rock": {"reference_pressure_pa": 20000000, "pore_volume_m3": 3000, "compressibility_pa_inv": 2e-9},
+      "initial": {"pressure_pa": 20000000, "sw": 0.30, "sg": 0.10, "rs": 100, "rv": 0}
+    }
+  ],
+  "connections": [
+    {"from": "east", "to": "west", "transmissibility_m3": 2e-13}
+  ],
+  "aquifers": [
+    {
+      "id": "flank", "tank": "east", "initial_pressure_pa": 20000000,
+      "initial_water_sm3": 50000, "storage_sm3_pa": 0.0002,
+      "productivity_sm3_s_pa": 2e-10, "integration": "backward_euler",
+      "allow_backflow": false
+    }
+  ],
+  "schedule": [
+    {"duration_s": 432000, "steps": 5, "controls": [
+      {"tank": "west", "producer": {"connection_m3": 2e-13,
+        "control": {"type": "oil_rate", "rate_sm3_s": 0.00005, "min_bhp_pa": 12000000}}}
+    ]},
+    {"duration_s": 432000, "steps": 5, "controls": []}
+  ]
+}

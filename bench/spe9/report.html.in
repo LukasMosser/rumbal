@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPE9 · Matched timesteps</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1230px;padding:28px 4% 60px;color:#152f39;
+font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(25px,3.2vw,37px);line-height:1.15;letter-spacing:-.045em;margin:15px 0 8px}
+h2{font-size:20px;letter-spacing:-.02em}h3{font-size:16px}p,.muted,small{color:#48606b}
+.flex,.controls,#legend,nav,#scrub{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.flex{justify-content:space-between}header{font-size:13px}header b{color:#056860;letter-spacing:.11em}
+nav{gap:6px;border-bottom:1px solid #c2d0d4;margin:19px 0}
+button,select{font:inherit;font-size:14px;font-weight:550;background:white;border:1px solid #adbec5;color:#18353f;padding:9px;border-radius:5px;cursor:pointer}
+button:hover,select:hover{background:#edf7f6}button:disabled{opacity:.45;cursor:auto}
+nav button{border:0;border-radius:4px 4px 0 0;border-bottom:3px solid transparent;padding:10px 15px}
+button[aria-pressed=true]{background:#e8f4f1;color:#04685d;border-bottom-color:#04756a}
+label{display:grid;font-size:12px;font-weight:650;gap:3px;flex:1 0 auto}select{min-width:120px}
+[hidden]{display:none!important}#legend{font-size:13px;gap:16px;margin-top:7px}
+#legend span{display:inline-flex;gap:6px;align-items:center}
+i{width:13px;height:3px}#chart{display:block;width:100%;height:265px;cursor:crosshair;touch-action:pan-y}
+#scrub{padding:12px 16px;background:#ebf5f3;border-radius:7px;font-size:14px}#scrub button{padding:6px 11px}
+input{accent-color:#04766b;flex:1 1 100px;min-width:85px}#when{min-width:175px;line-height:1.35}
+section{margin:19px 0}.table{overflow-x:auto}table{font-size:13px;width:100%;border-collapse:collapse;white-space:nowrap}
+th,td{text-align:right;padding:8px 9px;border-bottom:1px solid #dde5e7}th{font-size:12px;color:#47626c}
+th:first-child,td:first-child{text-align:left}td:first-child{font-weight:600}
+tr.mark{background:#edf6f4}tr.reverse td:first-child,#warning{color:#963915}
+#warning{background:#fff4e7;padding:10px;border-left:3px solid #c15725;margin-top:12px;font-size:14px}
+#caption,footer{font-size:13px;margin:12px 0;color:#4b626c}footer{border-top:1px solid #bbcdd1;padding-top:14px}
+@media(max-width:670px){nav{gap:1px}nav button{font-size:13px;padding:8px}label{flex:1 1 42%}
+select{width:100%;font-size:13px}#scrub{gap:7px}#when{width:100%}#peak{width:100%}
+#chart{height:235px}#legend{gap:9px}th:first-child,td:first-child{position:sticky;left:0;background:#f4f8f9}}
+</style>
+<header class="flex"><b>RUMBAL / DARCY &nbsp; · &nbsp; SPE9</b><span id="counts" class="muted"></span></header>
+<h1>Matched reservoir timesteps</h1>
+<p id="summary"></p>
+<nav aria-label="Comparison">
+<button data-tab="field">Water injection</button><button data-tab="cell">Completions</button>
+<button data-tab="max">Pressure &amp; saturation errors</button><button data-tab="balance">Component balance</button></nav>
+<div class="controls">
+<label id="wl">Well<select id="well"></select></label>
+<label id="bl">Completion<select id="block"></select></label>
+<label id="ql">Quantity<select id="quantity"></select></label>
+<label id="vl">Comparison<select id="view"><option value="raw">Simulator values</option>
+<option value="flow">Darcy − Flow</option><option value="pair">CPU − CUDA</option></select></label>
+<label>Time range<select id="period"></select></label>
+</div>
+<section>
+<div class="flex"><h2 id="title"></h2><span id="unit" class="muted"></span></div>
+<div id="legend"></div>
+<svg id="chart" role="img" aria-labelledby="title"></svg>
+<div id="scrub">
+<div id="when"></div>
+<button id="prev" aria-label="Previous timestep">←</button>
+<input id="step" type="range" aria-label="Selected timestep"><button id="next" aria-label="Next timestep">→</button>
+<button id="peak"></button>
+</div>
+<p id="caption"></p>
+<div id="warning" hidden></div>
+<button id="cross" hidden style="margin-top:12px"></button>
+</section>
+<h2 id="inspect"></h2>
+<div class="table"><table id="readings"></table></div>
+<section id="layers">
+<h3 id="layerTitle"></h3>
+<div class="table"><table id="split"></table></div>
+</section>
+<footer>FIELD units. Pressures are absolute, except hydrostatic heads and differences in psi.
+Rates are positive in each well’s declared direction. Flow may allow reverse flow in individual connections. Darcy closes a connection under reversed drawdown.
+The grid statistics cover all 9,000 cells and well pressure errors cover all 26 wells. Comparisons use the same accepted interval lengths.</footer>
+<script>
+"use strict";
+const data=@@DATA@@;
+const {wells,steps,quantities}=data, $=id=>document.getElementById(id);
+const last=steps.at(-1).day;
+const names={p:'Cell pressure',sw:'Water saturation',sg:'Gas saturation',bhp:'Bottomhole pressure',head:'Hydrostatic head',oil:'Oil rate',water:'Water rate',gas:'Gas rate'};
+const units={p:'psi',sw:'fraction',sg:'fraction',bhp:'psi',head:'psi',oil:'STB/day',water:'STB/day',gas:'Mscf/day'};
+const errors=['p','sw','sg','so','rs','bhp'],engines=['flow','cpu','cuda'];
+Object.assign(names,{so:'Oil saturation',rs:'Solution gas ratio',balance:'Cumulative balance',interval:'Interval balance'});
+Object.assign(units,{so:'fraction',rs:'Mscf/STB'});
+const colors=['#087368','#3857bb','#c45712','#89919d'], labels=['OPM Flow','Darcy CPU','Darcy CUDA','Darcy before fix'];
+const num=(x,n=7)=>x===0?'0':Math.abs(x)<1e-4||Math.abs(x)>=1e6?x.toExponential(n-1):Number(x.toPrecision(n)).toString();
+const diff=(x,n=6)=>(x>0?'+':'')+num(x,n);
+const opts=(id,items)=>$(id).innerHTML=items.map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+const layer=b=>Math.floor((+b-1)/600)+1, info=b=>`Layer ${layer(b)} · cell ${b}`;
+const start=steps.findIndex(s=>s.day===10), early=steps.findIndex(s=>s.day===30);
+let tab='field', pos=start<0?0:start, lo=0, hi=steps.length-1;
+$('counts').textContent=`${last} days · ${steps.length} accepted intervals · 80 completions`;
+const day10=steps[pos];
+$('summary').textContent=`At day ${day10.day}, INJE1 delivered ${day10.flow.toFixed(3)} STB/day in Flow. The Darcy CPU difference on the same clock changed from ${diff(day10.before-day10.flow)} to ${diff(day10.cpu-day10.flow)} STB/day.`;
+const ranges=[['full',`All ${last} days`,0,steps.length-1]];
+if(early>=1&&last>30)ranges.push(['early','First 30 days',0,early]);
+if(last>=390)ranges.push(['switch','Days 290–390',steps.findIndex(s=>s.day>=290),steps.findIndex(s=>s.day>=390)]);
+opts('period',ranges);if(ranges.length>1)$('period').value='early';
+opts('well',Object.keys(wells).map(w=>[w,w]));
+function blocks(){opts('block',Object.keys(wells[$('well').value]).map(b=>[b,info(b)]))}
+blocks();
+function setTab(next){
+ tab=next;
+ for(const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-pressed',b.dataset.tab===tab);
+ $('wl').hidden=$('bl').hidden=tab!=='cell';$('ql').hidden=tab==='field';
+ $('cross').hidden=tab!=='cell'||!cross;
+ $('vl').hidden=!['field','cell'].includes(tab);$('layers').hidden=tab!=='cell';
+ opts('quantity',(tab==='cell'?quantities:tab==='balance'?['balance','interval']:errors).map(q=>[q,names[q]]));
+ if(tab==='cell')$('quantity').value=$('well').value==='INJE1'?'water':'oil';
+ $('view').value='raw'; render();
+}
+function range(){
+ [,,lo,hi]=ranges.find(r=>r[0]===$('period').value);
+ $('step').min=lo;$('step').max=hi;
+ pos=Math.max(lo,Math.min(pos,hi));render();
+}
+function values(record,q){let i=quantities.indexOf(q)*3;return record.slice(i,i+3)}
+const reverse=r=>['oil','water','gas'].some(q=>values(r,q)[0]<0);
+// Find a signed Flow rate, independent of the current chart or time range.
+let cross=null;
+for(const [w,cells] of Object.entries(wells))for(const [b,rows] of Object.entries(cells)){
+ if(w==='INJE1')continue;
+ rows.forEach((r,i)=>{
+  const q=values(r,'oil')[0];
+  if(q<0&&(!cross||q<cross.q))cross={w,b,i,q};
+ })
+}
+if(cross){
+ $('cross').textContent=`Show largest oil reversal · ${cross.w} on day ${steps[cross.i].day}`;
+ $('cross').onclick=()=>{
+  $('well').value=cross.w;blocks();$('block').value=cross.b;$('quantity').value='oil';
+  $('view').value='raw';pos=cross.i;
+  $('period').value=ranges.find(r=>r[0]==='switch'&&r[2]<=pos&&pos<=r[3])?'switch':'full';
+  range()
+ };
+}
+function lines(){
+ const q=$('quantity').value,w=$('well').value,b=$('block').value,v=$('view').value;
+ const get=(title,unit,cols,series)=>({title,unit,cols,series});
+ if(tab==='max')return get('Maximum absolute '+names[q].toLowerCase()+' difference',units[q],
+  [[1,'CPU vs Flow'],[2,'CUDA vs Flow']],steps.map(s=>[s['cpu_'+q],s['cuda_'+q]]));
+ if(tab==='balance')return get(names[q]+' · maximum over oil, water and gas','absolute fraction',
+  labels.slice(0,3).map((l,i)=>[i,l]),steps.map(s=>engines.map(e=>s[e+'_'+q])));
+ const field=tab==='field';
+ const y=field?steps.map(s=>[s.flow,s.cpu,s.cuda,s.before]):wells[w][b].map(r=>values(r,q));
+ const title=field?'INJE1 · Water injection':`${w} · layer ${layer(b)} · ${names[q]}`, unit=field?units.water:units[q];
+ if(v==='pair')return get(title,unit,[[1,'CPU − CUDA']],y.map(a=>[a[1]-a[2]]));
+ if(v==='flow')return get(title,unit,[[1,'CPU − Flow'],[2,'CUDA − Flow']],y.map(a=>[a[1]-a[0],a[2]-a[0]]));
+ return get(title,unit,labels.slice(0,y[0].length).map((l,i)=>[i,l]),y);
+}
+function chart({cols,series,title,unit}){
+ $('title').textContent=title;$('unit').textContent=unit;
+ $('legend').innerHTML=cols.map(([c,l],i)=>`<span><i style="background:${colors[c]}"></i>${l} <b>${num(series[pos][i])}</b></span>`).join('');
+ const svg=$('chart'),W=svg.clientWidth,H=svg.clientHeight,L=78,R=W-17,T=20,B=H-34;
+ const a=steps[lo].day,b=steps[hi].day,view=series.slice(lo,hi+1).flat();
+ const signed=['cell','field'].includes(tab)&&$('view').value!=='raw';
+ let low=Math.min(...view),high=Math.max(...view);
+ if(signed){low=Math.min(0,low);high=Math.max(0,high)}
+ if(tab==='max'||tab==='balance')low=0;
+ const log=tab==='balance'&&view.every(z=>z>0);
+ if(log){
+  low=Math.floor(Math.log10(Math.min(...view)));high=Math.max(low+1,Math.ceil(Math.log10(high)));
+  $('unit').textContent+=' · log scale'
+ }else{
+  const pad=(high-low)*.065||Math.abs(high)*.01||1;
+  if(low!==0)low-=pad;
+  high+=pad
+ }
+ const x=i=>L+(R-L)*(steps[i].day-a)/(b-a||1);
+ const coord=z=>B-(B-T)*(z-low)/(high-low),y=z=>coord(log?Math.log10(z):z);
+ const marks=[];
+ const line=(x1,y1,x2,y2,c)=>marks.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}"/>`);
+ const print=(u,v,label,align)=>marks.push(`<text x="${u}" y="${v}" text-anchor="${align}" fill="#46616d" font-size="12">${label}</text>`);
+ const ticks=log?high-low:4;
+ for(let i=0;i<=ticks;i++){
+  let z=low+(high-low)*i/ticks;
+  line(L,coord(z),R,coord(z),'#dfe7e9');
+  print(L-10,coord(z)+4,log?'1e'+z:num(z,Math.abs(z)>100*(high-low)?7:4),'end')
+ }
+ if(!log&&low<0&&high>0)line(L,y(0),R,y(0),'#678390');
+ print(L,B+23,'Day '+a,'start');
+ let previous=L;
+ for(let i=lo+1;i<hi;i++){
+  if(x(i)-previous<60||R-x(i)<45)continue;
+  print(x(i),B+23,steps[i].day,'middle');previous=x(i)
+ }
+ if(hi>lo)print(R,B+23,b,'end');
+ line(x(pos),T,x(pos),B,'#587982');
+ // Larger markers first so overlapping solutions remain visible.
+ cols.forEach(([c,l],j)=>{
+  const points=[];
+  for(let i=lo;i<=hi;i++)points.push(`${x(i)},${y(series[i][j])}`);
+  marks.push(`<polyline points="${points.join(' ')}" fill="none" stroke="${colors[c]}" stroke-width="${c===0?3:1.8}" stroke-dasharray="${c===3?'3 5':c===2?'6 5':'none'}"/>`);
+  for(let i=lo;i<=hi;i++){
+   if(hi-lo>30 && pos!==i && c!==0)continue;
+   const radius=(pos===i?7:hi-lo>30?2.5:4.5)*(1-j*.19);
+   marks.push(`<circle cx="${x(i)}" cy="${y(series[i][j])}" r="${radius}" stroke="${colors[c]}" fill="${j===cols.length-1?colors[c]:'white'}" stroke-width="1.6"/>`)
+  }
+ });
+ svg.innerHTML=marks.join('');
+ svg.onclick=event=>{
+  const px=event.clientX-svg.getBoundingClientRect().left;
+  let near=lo;for(let i=lo+1;i<=hi;i++)if(Math.abs(x(i)-px)<Math.abs(x(near)-px))near=i;
+  pos=near;render()
+ };
+ const score=i=>{
+  const v=series[i];
+  if(['cell','field'].includes(tab)&&!signed)return Math.max(Math.abs(v[1]-v[0]),Math.abs(v[2]-v[0]));
+  return Math.max(...v.map(Math.abs))
+ };
+ let peak=lo;for(let i=lo+1;i<=hi;i++)if(score(i)>score(peak))peak=i;
+ $('peak').textContent=`Largest ${tab==='balance'?'imbalance':'difference'} · day ${steps[peak].day}`;
+ $('peak').onclick=()=>{pos=peak;render()};
+}
+function table(id,header,rows){
+ $(id).innerHTML='<thead><tr>'+header.map(h=>`<th>${h}</th>`).join('')+'</tr></thead><tbody>'+
+ rows.map(([cls,...cells])=>`<tr class="${cls}">${cells.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')+'</tbody>'
+}
+const paired=[...labels.slice(0,3),'CPU − Flow','CUDA − Flow','CPU − CUDA'];
+function row(label,[f,c,g],cls=''){
+ return [cls,label,num(f,9),num(c,9),num(g,9),diff(c-f),diff(g-f),diff(c-g)]
+}
+function inspect(){
+ const s=steps[pos],q=$('quantity').value,w=$('well').value,b=$('block').value;
+ $('when').innerHTML=`<b>Day ${s.day} · ${s.dt} d interval</b><br><small>Step ${pos+1} of ${steps.length}</small>`;
+ $('step').value=pos;$('prev').disabled=pos===lo;$('next').disabled=pos===hi;
+ $('inspect').textContent=`Day ${s.day} · ${tab==='cell'?w+' · '+info(b):'Interval results'}`;
+ $('warning').hidden=true;
+ if(tab==='field'){
+  table('readings',['INJE1 · STB/day','OPM Flow','Darcy','Darcy − Flow','Relative difference'],
+    [['CPU before fix',s.before],['CPU',s.cpu],['CUDA',s.cuda]].map(([label,v])=>
+     ['',label,num(s.flow,9),num(v,9),diff(v-s.flow),s.flow===0?'—':diff(100*(v-s.flow)/s.flow)+'%']));
+  $('caption').textContent='The before-fix run uses the same timesteps. Choose Darcy − Flow or CPU − CUDA to magnify differences. Click the chart to inspect an interval.';
+ }else if(tab==='cell'){
+  const cells=wells[w],sample=cells[b][pos];
+  table('readings',['Quantity',...paired],quantities.map(k=>row(names[k]+' · '+units[k],values(sample,k),k===q?'mark':'')));
+  $('layerTitle').textContent=`${w} · ${names[q]} by completion (${units[q]})`;
+  table('split',['Completion',...paired],Object.entries(cells).map(([id,a])=>{
+   const rev=reverse(a[pos]);
+   return row(info(id)+(rev?' · reverse':''),values(a[pos],q),(b===id?'mark ':'')+(rev?'reverse':''))
+  }));
+  const reversed=cells[b].map((a,i)=>reverse(a)?steps[i].day:null).filter(x=>x!==null);
+  const current=Object.keys(cells).filter(k=>reverse(cells[k][pos]));
+  $('warning').hidden=!current.length&&!reversed.length;
+  $('warning').textContent=(current.length?`Reverse flow in OPM Flow at day ${s.day} in block(s) ${current.join(', ')}. `:'')+
+    (reversed.length?`The selected completion has a negative Flow component rate in ${reversed.length} intervals, first on day ${reversed[0]}. `:'')+
+    'Darcy does not model crossflow.';
+  $('caption').textContent='The table gives simulator values and signed differences for the selected cell and well. Pressure and saturation are cell values. Head is completion pressure minus datum BHP.';
+ }else if(tab==='max'){
+  table('readings',['Maximum absolute difference','CPU vs Flow','CUDA vs Flow','CPU vs CUDA'],errors.map(k=>
+    [q===k?'mark':'',names[k]+' · '+units[k],num(s['cpu_'+k]),num(s['cuda_'+k]),num(s['pair_'+k])]));
+  $('caption').textContent='Each trace takes the largest absolute difference at each step. The maximizing location may differ between solvers.';
+ }else{
+  const mode=q==='interval'?'interval':'cumulative';
+  const rows=['oil','water','gas'].flatMap(c=>{
+   const val=k=>engines.map(e=>s.ledger[e][c][k]),unit=c==='gas'?'Mscf':'STB';
+   const title=c[0].toUpperCase()+c.slice(1);
+   return [row(title+' in place · '+unit,val('inventory')),
+    row(title+' residual · '+unit,val(mode+'_error'),'mark'),row(title+' residual · fraction',val(mode+'_scaled'))]
+  });
+  table('readings',[names[q],...paired],rows);
+  $('caption').textContent='The chart shows the largest absolute scaled residual. The table keeps each component’s sign. A positive residual means inventory plus net withdrawals exceed the starting inventory for the selected period.';
+ }
+}
+function render(){chart(lines());inspect()}
+for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>setTab(b.dataset.tab);
+$('well').onchange=()=>{blocks();render()};
+for(const id of ['block','view','quantity'])$(id).onchange=render;
+$('period').onchange=range;
+$('step').oninput=()=>{pos=Number($('step').value);render()};
+$('prev').onclick=()=>{if(pos>lo){pos--;render()}};
+$('next').onclick=()=>{if(pos<hi){pos++;render()}};
+window.addEventListener('resize',render);
+setTab('field'); range();
+</script>
+</html>

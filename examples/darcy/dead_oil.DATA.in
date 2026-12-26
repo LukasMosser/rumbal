@@ -1,0 +1,37 @@
+-- Single cell, one producer. Replace the BHP marker for each trial.
+RUNSPEC
+DIMENS 1 1 1 /
+FIELD
+OIL
+GAS
+GRID
+DX 1000 /
+DY 1000 /
+DZ 50 /
+TOPS 4975 /
+PORO 0.2 /
+PERMX 100 /
+PERMY 100 /
+PERMZ 100 /
+PROPS
+ROCK 3000 8E-6 /
+DENSITY 50 64 0.055 /
+PVDO 15 1 1 4000 1 1 /
+PVDG 15 150 0.01 4000 1 0.03 /
+SGOF 0 0 1 0 1 1 0 0 /
+SOLUTION
+PRESSURE 3000 /
+SGAS 0 /
+SCHEDULE
+WELSPECS
+ P1 FIELD 1 1 5000 OIL /
+/
+-- Explicit connection factor of 4 and a unit oil mobility.
+COMPDAT
+ P1 1 1 1 1 OPEN * 4 0.5 /
+/
+WCONPROD
+ P1 OPEN BHP 5* @BHP_PSIA@ /
+/
+TSTEP 1 /
+END

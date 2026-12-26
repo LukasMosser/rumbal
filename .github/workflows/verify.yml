@@ -1,0 +1,36 @@
+name: Verify
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  tests:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --locked
+      - run: cargo build --locked --release
+      - name: Test CLI and Python interface
+        env:
+          PYTHONPATH: python
+          RUMBAL_BIN: target/release/rumbal
+        run: |
+          python3 bench/tank/cases.py --check
+          python3 bench/tank/report.py
+          python3 bench/connected/cases.py --check
+          python3 bench/connected/report.py
+          python3 bench/production/cases.py --check
+          python3 bench/production/report.py
+          python3 bench/native/cases.py --check
+          python3 bench/native/report.py
+          python3 bench/spe9/report.py
+          python3 bench/validation/vertical.py --check
+          python3 -m unittest discover -s tests -v
+          python3 examples/sweep.py

@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "kind": "oil_balance",
+  "initial": {
+    "oil_sm3": 1000,
+    "water_sm3": 500,
+    "free_gas_sm3": 30000,
+    "pvt": {"pressure_pa": 20000000, "bo": 1.2, "bw": 1.0, "bg": 0.01, "rs": 100}
+  },
+  "surveys": [
+    {
+      "elapsed_s": 864000,
+      "pore_volume_m3": 1980,
+      "pvt": {"pressure_pa": 15000000, "bo": 1.17, "bw": 1.01, "bg": 0.012, "rs": 80},
+      "net_oil_produced_sm3": 200,
+      "net_water_produced_sm3": -10,
+      "net_gas_produced_sm3": 29500,
+      "aquifer_influx_sm3": 90
+    }
+  ]
+}

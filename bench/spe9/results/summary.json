@@ -1,0 +1,429 @@
+{
+  "passed": true,
+  "failures": {},
+  "limits": {
+    "pair_p": 0.0001,
+    "pair_sw": 1e-07,
+    "pair_sg": 1e-07,
+    "pair_so": 1e-07,
+    "pair_rs": 1e-07,
+    "pair_bhp": 0.0001,
+    "pair_head": 0.0001,
+    "pair_relative_volume": 1e-08,
+    "pair_well_oil": 0.0001,
+    "pair_well_water": 0.0001,
+    "pair_well_gas": 0.0001,
+    "pair_completion_oil": 0.0001,
+    "pair_completion_water": 0.0001,
+    "pair_completion_gas": 0.0001,
+    "cpu_injection_error": 0.05,
+    "cpu_injection_completion": 0.05,
+    "cpu_interval": 1e-08,
+    "cpu_balance": 1e-08,
+    "cuda_injection_error": 0.05,
+    "cuda_injection_completion": 0.05,
+    "cuda_interval": 1e-08,
+    "cuda_balance": 1e-08
+  },
+  "initial": {
+    "day": 0.0,
+    "dt": 0.0,
+    "cpu_p": 2.568857053120155e-05,
+    "cpu_p_block": 3618,
+    "cuda_p": 2.568857053120155e-05,
+    "cuda_p_block": 3618,
+    "pair_p": 0.0,
+    "pair_p_block": 1,
+    "cpu_sw": 1.95824124915589e-06,
+    "cpu_sw_block": 3618,
+    "cuda_sw": 1.95824124915589e-06,
+    "cuda_sw_block": 3618,
+    "pair_sw": 0.0,
+    "pair_sw_block": 1,
+    "cpu_sg": 0.0,
+    "cpu_sg_block": 1,
+    "cuda_sg": 0.0,
+    "cuda_sg_block": 1,
+    "pair_sg": 0.0,
+    "pair_sg_block": 1,
+    "cpu_so": 1.95824124915589e-06,
+    "cpu_so_block": 3618,
+    "cuda_so": 1.95824124915589e-06,
+    "cuda_so_block": 3618,
+    "pair_so": 0.0,
+    "pair_so_block": 1,
+    "cpu_rs": 1.741740085492438e-11,
+    "cpu_rs_block": 1,
+    "cuda_rs": 1.741740085492438e-11,
+    "cuda_rs_block": 1,
+    "pair_rs": 0.0,
+    "pair_rs_block": 1
+  },
+  "initial_inventory": {
+    "flow": [
+      214900767.69944072,
+      215322926.90727666,
+      298710146.4588821
+    ],
+    "cpu": [
+      214900762.4622574,
+      215322931.34414077,
+      298710139.18194
+    ],
+    "cuda": [
+      214900762.4622574,
+      215322931.34414077,
+      298710139.18194
+    ]
+  },
+  "maxima": {
+    "cpu_p": {
+      "day": 310.0,
+      "value": 35.18048681888422,
+      "block": 2340
+    },
+    "cuda_p": {
+      "day": 310.0,
+      "value": 35.18048690245678,
+      "block": 2340
+    },
+    "pair_p": {
+      "day": 70.0,
+      "value": 3.038269824173767e-06,
+      "block": 882
+    },
+    "cpu_sw": {
+      "day": 400.0,
+      "value": 0.00038467090782962066,
+      "block": 1575
+    },
+    "cuda_sw": {
+      "day": 400.0,
+      "value": 0.0003846709069222909,
+      "block": 1575
+    },
+    "pair_sw": {
+      "day": 110.0,
+      "value": 4.725715929687624e-10,
+      "block": 883
+    },
+    "cpu_sg": {
+      "day": 340.0,
+      "value": 0.013632910170677658,
+      "block": 541
+    },
+    "cuda_sg": {
+      "day": 340.0,
+      "value": 0.013632910185856668,
+      "block": 541
+    },
+    "pair_sg": {
+      "day": 430.0,
+      "value": 2.5172317008603784e-10,
+      "block": 897
+    },
+    "cpu_so": {
+      "day": 340.0,
+      "value": 0.013658319195652413,
+      "block": 541
+    },
+    "cuda_so": {
+      "day": 340.0,
+      "value": 0.013658319210964276,
+      "block": 541
+    },
+    "pair_so": {
+      "day": 110.0,
+      "value": 4.725715374576112e-10,
+      "block": 883
+    },
+    "cpu_rs": {
+      "day": 310.0,
+      "value": 0.01275292647184556,
+      "block": 2340
+    },
+    "cuda_rs": {
+      "day": 310.0,
+      "value": 0.01275292650214066,
+      "block": 2340
+    },
+    "pair_rs": {
+      "day": 120.0,
+      "value": 2.8438562615917817e-10,
+      "block": 975
+    },
+    "pair_relative_volume": {
+      "day": 120.0,
+      "value": 4.3915970749385725e-10
+    },
+    "before": {
+      "day": 1.0,
+      "value": 1829.7597616288058
+    },
+    "flow": {
+      "day": 1.0,
+      "value": 1747.5425888862
+    },
+    "flow_balance": {
+      "day": 560.0,
+      "value": 1.8223965103968747e-06
+    },
+    "flow_interval": {
+      "day": 10.0,
+      "value": 4.2304253016177474e-07
+    },
+    "cpu": {
+      "day": 1.0,
+      "value": 1747.5424538613047
+    },
+    "cpu_balance": {
+      "day": 210.0,
+      "value": 1.2350616476087634e-11
+    },
+    "cpu_interval": {
+      "day": 20.0,
+      "value": 5.7847728086205514e-12
+    },
+    "cpu_injection_error": {
+      "day": 150.0,
+      "value": 0.013081738387711539
+    },
+    "cpu_newton": {
+      "day": 890.0,
+      "value": 12
+    },
+    "cpu_linear": {
+      "day": 890.0,
+      "value": 58
+    },
+    "cuda": {
+      "day": 1.0,
+      "value": 1747.5424538613147
+    },
+    "cuda_balance": {
+      "day": 230.0,
+      "value": 1.3458615379617026e-11
+    },
+    "cuda_interval": {
+      "day": 20.0,
+      "value": 5.586018475170971e-12
+    },
+    "cuda_injection_error": {
+      "day": 150.0,
+      "value": 0.013081736841229485
+    },
+    "cuda_newton": {
+      "day": 890.0,
+      "value": 12
+    },
+    "cuda_linear": {
+      "day": 890.0,
+      "value": 95
+    },
+    "cpu_bhp": {
+      "day": 310.0,
+      "value": 48.220770366961005
+    },
+    "cpu_head": {
+      "day": 1.0,
+      "value": 127.11513845031908
+    },
+    "cpu_injection_completion": {
+      "day": 150.0,
+      "value": 0.005733683819585167
+    },
+    "cpu_well_oil": {
+      "day": 1.0,
+      "value": 46.98802948117395
+    },
+    "cpu_well_water": {
+      "day": 1.0,
+      "value": 0.9042162115734129
+    },
+    "cpu_well_gas": {
+      "day": 1.0,
+      "value": 62.61547702200642
+    },
+    "cpu_completion_oil": {
+      "day": 310.0,
+      "value": 90.50884052719543
+    },
+    "cpu_completion_water": {
+      "day": 1.0,
+      "value": 0.632492958961592
+    },
+    "cpu_completion_gas": {
+      "day": 310.0,
+      "value": 179.20192926317094
+    },
+    "cuda_bhp": {
+      "day": 310.0,
+      "value": 48.220770442655976
+    },
+    "cuda_head": {
+      "day": 1.0,
+      "value": 127.11513845031902
+    },
+    "cuda_injection_completion": {
+      "day": 150.0,
+      "value": 0.005733685135822952
+    },
+    "cuda_well_oil": {
+      "day": 1.0,
+      "value": 46.98802948101047
+    },
+    "cuda_well_water": {
+      "day": 1.0,
+      "value": 0.9042162115730434
+    },
+    "cuda_well_gas": {
+      "day": 1.0,
+      "value": 62.615477021771085
+    },
+    "cuda_completion_oil": {
+      "day": 310.0,
+      "value": 90.50884052719252
+    },
+    "cuda_completion_water": {
+      "day": 1.0,
+      "value": 0.6324929589612172
+    },
+    "cuda_completion_gas": {
+      "day": 310.0,
+      "value": 179.20192928402415
+    },
+    "pair_bhp": {
+      "day": 90.0,
+      "value": 1.1973888831562363e-06
+    },
+    "pair_head": {
+      "day": 420.0,
+      "value": 2.1738588884545607e-07
+    },
+    "pair_injection_completion": {
+      "day": 460.0,
+      "value": 2.450115630381333e-07
+    },
+    "pair_well_oil": {
+      "day": 110.0,
+      "value": 7.771482160023879e-07
+    },
+    "pair_well_water": {
+      "day": 460.0,
+      "value": 5.616143425868358e-07
+    },
+    "pair_well_gas": {
+      "day": 430.0,
+      "value": 4.571933459374122e-06
+    },
+    "pair_completion_oil": {
+      "day": 110.0,
+      "value": 5.633970658891485e-07
+    },
+    "pair_completion_water": {
+      "day": 460.0,
+      "value": 2.450115630381333e-07
+    },
+    "pair_completion_gas": {
+      "day": 430.0,
+      "value": 3.6694063965114765e-06
+    },
+    "reverse_connections": {
+      "day": 320.0,
+      "value": 18
+    },
+    "flow_allocation_oil": {
+      "day": 10.0,
+      "value": 11.088637616166807
+    },
+    "flow_allocation_water": {
+      "day": 10.0,
+      "value": 0.3501813242973686
+    },
+    "flow_allocation_gas": {
+      "day": 10.0,
+      "value": 15.663379820091677
+    },
+    "cpu_allocation_oil": {
+      "day": 1.0,
+      "value": 2.2737367544323206e-13
+    },
+    "cpu_allocation_water": {
+      "day": 1.0,
+      "value": 2.2737367544323206e-13
+    },
+    "cpu_allocation_gas": {
+      "day": 520.0,
+      "value": 1.8189894035458565e-12
+    },
+    "cuda_allocation_oil": {
+      "day": 1.0,
+      "value": 2.2737367544323206e-13
+    },
+    "cuda_allocation_water": {
+      "day": 4.0,
+      "value": 1.1368683772161603e-13
+    },
+    "cuda_allocation_gas": {
+      "day": 510.0,
+      "value": 1.8189894035458565e-12
+    }
+  },
+  "rows": {
+    "steps": 93,
+    "balances": 837,
+    "wells": 2418,
+    "completions": 7440
+  },
+  "grid_states": 846000,
+  "reverse_connections": 81,
+  "replay": {
+    "TIME": 0.0,
+    "YEARS": 0.0,
+    "BGSAT": 0.0,
+    "BPR": 0.0,
+    "BWSAT": 0.0,
+    "FGIP": 0.0,
+    "FGOR": 0.0,
+    "FGPR": 0.0,
+    "FGPT": 0.0,
+    "FOIP": 0.0,
+    "FOPR": 0.0,
+    "FOPT": 0.0,
+    "FPR": 0.0,
+    "FWIP": 0.0,
+    "FWIR": 0.0,
+    "FWIT": 0.0,
+    "FWPR": 0.0,
+    "FWPT": 0.0,
+    "WBHP": 0.0,
+    "WGIR": 0.0,
+    "WGPR": 0.0,
+    "WGPT": 0.0,
+    "WOIR": 0.0,
+    "WOPR": 0.0,
+    "WOPT": 0.0,
+    "WWIR": 0.0,
+    "WWPR": 0.0,
+    "WWPT": 0.0
+  },
+  "restarts": {
+    "snapshots": 91,
+    "values": {
+      "PRESSURE": 819000,
+      "SWAT": 819000,
+      "SGAS": 819000,
+      "RS": 819000,
+      "XWEL": 304200,
+      "XCON": 678600
+    },
+    "max_abs": {
+      "PRESSURE": 0.00024414008203166304,
+      "SWAT": 2.9802277867752025e-08,
+      "SGAS": 7.450344341464188e-09,
+      "RS": 5.960435678353804e-08,
+      "XWEL": 0.0,
+      "XCON": 0.0
+    }
+  }
+}
