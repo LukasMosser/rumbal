@@ -1,6 +1,6 @@
 # External measurements and simulator benchmarks
 
-An integrated calculation can conserve every component yet predict the wrong well pressure or send the right total flow into the wrong layer. These tests separate the evidence for hydraulics, completion allocation and reservoir response. The four-point laboratory screen below runs locally. The remaining field datasets are candidates for independent testing.
+An integrated calculation can conserve every component yet predict the wrong well pressure or send the right total flow into the wrong layer. These tests separate the evidence for hydraulics, completion allocation and reservoir response. Both laboratory screens below run locally. The remaining field datasets are candidates for independent testing.
 
 ## Vertical pressure gradients measured in air and water
 
@@ -29,6 +29,49 @@ We use the report's 2 m vertical computational length for a constant-property gr
 
 The table does not identify a unique pressure-tap interval for these numbers. Atmospheric outlet pressure, fluid properties and wall finish are assumptions. The CSV's `ideal_full_kpa_m` is a sensitivity calculation over the full 12.3 m with 128 segments and $B_g=p_{out}/p$. At the third point this gives 6.606 kPa/m with drift. It changes both gas compressibility and averaging length, so exclude it from the primary score. Establish tap elevations and local gas conditions before using the experiment to tune a closure.
 
+## Inclined bubble drift and vertical pressure gradients
+
+Run the [inclination screen](../bench/validation/inclined.py) after building
+the release binary. The [recorded errors](../bench/validation/inclined.csv)
+use prediction minus observation and divide by the observation for percent error.
+
+```sh
+python3 bench/validation/inclined.py --check
+```
+
+For air bubbles rising in stagnant water in a 25.4 mm bore, compare the
+dimensionless intercept $Fr=V_{gj}/\sqrt{gD}$ at angles above horizontal.
+[Ando, Muzzo and Lima (2021)](https://www.sistema.abcm.org.br/articleFiles/download/32212)
+report ten video measurements at each of two angles in Tables 3–4.
+The measured mean velocities at 90° and 45° were 0.172 and 0.245 m/s
+with sample spreads reported as 0.001 and 0.002 m/s. Use their tabulated
+$Fr$ values directly, avoiding extra rounding. Table 1 of the same paper
+reports the seven Gómez-Bueno (2010) observations. Use the experimental
+column before corrections. No uncertainty is given there.
+
+For each angle evaluate the [Taylor bubble closure](traverse.md) at
+two numerical probe speeds $j=0.1,0.2$ m/s with 10% gas by volume rate
+and $C_0=1.2$. Extract $2u_g(0.1)-u_g(0.2)=V_{gj}$ and check the slope.
+This isolates the stagnant-limit intercept of the linear law. It supplies
+no evidence for the choice of $C_0$, pressure losses or thermal behavior.
+The bubbly screen independently repeats the four vertical gradient
+calculations above with $C_0=1.2$ and assumed $\sigma=0.071$ N/m.
+No parameter was fitted to these measurements.
+
+| Observation | Count | Bias | Mean absolute error | Largest absolute error |
+|---|---:|---:|---:|---:|
+| Ando, $Fr$ | 2 | +0.0686 | 0.0686 | 0.1362 at 45° |
+| Gómez-Bueno, $Fr$ | 7 | +0.1037 | 0.1069 | 0.1489 at 30° |
+| Ohnuki, kPa/m | 4 | −0.1288 | 0.1949 | 0.4967 at 0.26 m/s air and 0.18 m/s water |
+
+At 45° the prediction of 0.627 exceeds Ando's 0.491 by 27.7%,
+well outside the repeatability suggested by the video data. The largest
+relative error in the second series is +32.1% at 15°. In the third series
+the worst result underpredicts pressure gradient by 7.1% where the
+dilute-bubble assumption is questionable. These discrepancies limit the
+use of both models for design. The test checks numerical reproducibility
+and leaves the physical errors visible.
+
 ## Field and laboratory tests to pursue
 
 | Test | Data and comparison | Critical qualification |
@@ -43,7 +86,7 @@ For nonzero flow, report each interval's signed error in completion fraction, $q
 
 ## Independent reservoir verification
 
-The [SPE1 CPU check](spe1-native.md) passed its 87 regression limits. The [SPE9 comparison](spe9-native.md) uses Flow 2024.10 restart data for 93 matched intervals. The maximum injection difference on either Darcy backend is 0.0131 STB/day for the well and 0.00574 STB/day for any connection. Producer crossflow remains a separate source of disagreement.
+The [SPE1 CPU check](spe1-native.md) passed its 87 regression limits. The [SPE9 comparison](spe9-native.md) uses Flow 2024.10 restart data for 93 matched intervals. The maximum injection difference on either Darcy backend is 0.00879 STB/day for the well and 0.00386 STB/day for any connection. The solvers match 81 signed returns. Individual layer allocations still differ, especially on day 400.
 
 The [SPE1 Case 2 deck](https://github.com/OPM/opm-tests/blob/9707edc3cc965f107bd00234b61dd8f4b180f586/spe1/SPE1CASE2.DATA) tests gas injection, oil production and BHP limits. Compare both well pressures, gas injection, gas and oil production and cumulative transfers at common report dates. The [OPM Flow tutorial](https://opm-project.org/?page=5&page_id=197) identifies the well summary variables.
 

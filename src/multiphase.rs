@@ -1,5 +1,6 @@
-//! Isothermal, steady, constant-area tubing or flowline. Component fluxes
+//! Steady, constant-area tubing or flowline. Component fluxes
 //! are fixed. Local equilibrium and holdup are recomputed along the path.
+mod closures;
 use crate::{
     check_version,
     liquid::{self, Liquid, GRAVITY},
@@ -7,6 +8,7 @@ use crate::{
     tank::{pvt::Pvt, Components, Phase},
     SCHEMA_VERSION,
 };
+pub use closures::{HeatBalance, InclinedDrift, Thermal};
 use serde::{Deserialize, Serialize};
 use std::f64::consts::PI;
 
@@ -59,6 +61,8 @@ pub struct Pipe {
     /// mean column density for that case only.
     pub static_density_kg_m3: f64,
     pub drift: Option<Drift>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inclined_drift: Option<InclinedDrift>,
     /// Prescribed Darcy factor, e.g. for analytical verification. Omit
     /// to use Poiseuille, transition and Colebrook at local conditions.
     pub darcy_friction_factor: Option<f64>,
@@ -72,6 +76,8 @@ pub struct MultiphaseLift {
     pub pipe: Pipe,
     pub rate_sm3_s: Components,
     pub outlet_pressure_pa: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thermal: Option<Thermal>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -92,6 +98,8 @@ pub struct Station {
     /// Measured along the pipe from the inlet.
     pub distance_m: f64,
     pub pressure_pa: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub temperature_k: Option<f64>,
     pub phase: Phase,
     pub rs: f64,
     pub rv: f64,
@@ -118,6 +126,8 @@ pub struct Traverse {
     pub residual_pa: f64,
     pub max_segment_residual_pa: f64,
     pub mass_rate_kg_s: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub heat_balance: Option<HeatBalance>,
     /// Inlet first. Empty for a prescribed static column.
     pub profile: Vec<Station>,
 }
@@ -128,17 +138,38 @@ impl MultiphaseLift {
         self.pipe.validate()?;
         self.fluid.validate()?;
         self.fluid.check_pressure(self.outlet_pressure_pa)?;
-        self.rate_sm3_s.check("rate_sm3_s")
+        self.rate_sm3_s.check("rate_sm3_s")?;
+        if let Some(thermal) = self.thermal {
+            thermal.validate(self.rate_sm3_s)?;
+        }
+        Ok(())
     }
 
     pub fn run(&self) -> Result<Traverse, String> {
         check_version(self.schema_version)?;
-        self.pipe
-            .traverse(&self.fluid, self.rate_sm3_s, self.outlet_pressure_pa)
+        self.pipe.solve(
+            &self.fluid,
+            self.rate_sm3_s,
+            self.outlet_pressure_pa,
+            self.thermal,
+        )
     }
 }
 
 impl Pipe {
+    fn has_slip(&self) -> bool {
+        match self.inclined_drift {
+            // The bubbly rise term is projected onto the pipe axis.
+            Some(InclinedDrift::Bubbly { distribution, .. }) => {
+                distribution > 1.0 || self.rise_m > 0.0
+            }
+            Some(InclinedDrift::TaylorBubble { .. }) => true,
+            None => self
+                .drift
+                .is_some_and(|d| d.distribution > 1.0 || d.velocity_m_s > 0.0),
+        }
+    }
+
     fn segment(&self) -> liquid::Pipe {
         liquid::Pipe {
             length_m: self.length_m / f64::from(self.segments),
@@ -160,6 +191,9 @@ impl Pipe {
                 return Err("Darcy friction factor must be finite and nonnegative".into());
             }
         }
+        if let Some(model) = self.inclined_drift {
+            model.validate(self)?;
+        }
         if let Some(d) = self.drift {
             if !d.distribution.is_finite()
                 || d.distribution < 1.0
@@ -180,10 +214,34 @@ impl Pipe {
         rate: Components,
         outlet_pressure_pa: f64,
     ) -> Result<Traverse, String> {
+        self.solve(fluid, rate, outlet_pressure_pa, None)
+    }
+
+    /// Prescribe the stream temperature at the inlet and pressure at the outlet.
+    pub fn traverse_thermal(
+        &self,
+        fluid: &Fluid,
+        rate: Components,
+        outlet_pressure_pa: f64,
+        thermal: Thermal,
+    ) -> Result<Traverse, String> {
+        self.solve(fluid, rate, outlet_pressure_pa, Some(thermal))
+    }
+
+    fn solve(
+        &self,
+        fluid: &Fluid,
+        rate: Components,
+        outlet_pressure_pa: f64,
+        thermal: Option<Thermal>,
+    ) -> Result<Traverse, String> {
         self.validate()?;
         fluid.validate()?;
         fluid.check_pressure(outlet_pressure_pa)?;
         rate.check("rate_sm3_s")?;
+        if let Some(model) = thermal {
+            model.validate(rate)?;
+        }
         if rate == Components::default() {
             let head = self.static_density_kg_m3 * GRAVITY * self.rise_m;
             let inlet_pressure_pa = outlet_pressure_pa + head;
@@ -197,6 +255,7 @@ impl Pipe {
                 residual_pa: inlet_pressure_pa - outlet_pressure_pa - head,
                 max_segment_residual_pa: 0.0,
                 mass_rate_kg_s: 0.0,
+                heat_balance: None,
                 profile: vec![],
             });
         }
@@ -212,6 +271,7 @@ impl Pipe {
             fluid,
             rate,
             mass,
+            heat: thermal.map(|model| model.profile(self, mass)).transpose()?,
             segment: self.segment(),
             area: PI * self.diameter_m.powi(2) / 4.0,
         };
@@ -223,6 +283,7 @@ impl Pipe {
 /// the gravity and momentum terms use the chosen in-place holdups.
 struct Local {
     p: f64,
+    distance: f64,
     phase: Phase,
     rs: f64,
     rv: f64,
@@ -243,6 +304,7 @@ struct Path<'a> {
     rate: Components,
     mass: f64,
     area: f64,
+    heat: Option<closures::HeatProfile>,
 }
 
 struct Segment {
@@ -253,18 +315,25 @@ struct Segment {
 }
 
 impl Path<'_> {
-    fn local(&self, p: f64) -> Result<Local, String> {
+    fn local(&self, p: f64, distance: f64) -> Result<Local, String> {
         self.fluid.check_pressure(p)?;
         let split = self.fluid.pvt.partition(p, self.rate)?;
         let (rs, rv) = (split.rs, split.rv);
-        let b = split.props.inv_b;
-        let bm = split.props.inv_b_mu;
+        let mut b = split.props.inv_b;
+        let mut bm = split.props.inv_b_mu;
+        if let Some(heat) = self.heat {
+            heat.thermal
+                .correct(heat.temperature(distance), &mut b, &mut bm)?;
+        }
         let standard = self.fluid.density_kg_m3;
         let rho = [
             b[0] * (standard.oil + rs * standard.gas),
             b[1] * standard.water,
             b[2] * (standard.gas + rv * standard.oil),
         ];
+        for density in rho {
+            positive("phase density", density)?;
+        }
         let rates = split.principal.values();
         let rate: [f64; 3] = std::array::from_fn(|i| rates[i] / b[i]);
         let volume = rate.iter().sum::<f64>();
@@ -273,8 +342,14 @@ impl Path<'_> {
         positive("mixture velocity", speed)?;
         let (mut ul, mut ug) = (speed, speed);
         let liquid = rate[0] + rate[1];
-        if let Some(d) = self.pipe.drift {
-            if liquid > 0.0 && rate[2] > 0.0 {
+        if liquid > 0.0 && rate[2] > 0.0 {
+            let drift = if let Some(model) = self.pipe.inclined_drift {
+                let liquid_density = (rate[0] / liquid) * rho[0] + (rate[1] / liquid) * rho[1];
+                Some(model.drift(self.pipe, speed, liquid_density, rho[2])?)
+            } else {
+                self.pipe.drift
+            };
+            if let Some(d) = drift {
                 ug = d.distribution * speed + d.velocity_m_s;
                 // Evaluate 1-Hg without cancellation near the pure gas limit.
                 let hl =
@@ -318,6 +393,7 @@ impl Path<'_> {
         bulk.validate()?;
         Ok(Local {
             p,
+            distance,
             phase: split.phase,
             rs,
             rv,
@@ -376,7 +452,7 @@ impl Path<'_> {
             if (q - p).abs() < 1e-9 * p {
                 continue;
             }
-            let neighbor = self.local(q)?;
+            let neighbor = self.local(q, loc.distance)?;
             let slope = 1.0 + (neighbor.momentum - loc.momentum) / (q - p);
             margin = margin.min(slope);
         }
@@ -388,7 +464,7 @@ impl Path<'_> {
         Ok(margin)
     }
 
-    fn station(&self, loc: Local, distance_m: f64) -> Result<Station, String> {
+    fn station(&self, loc: Local) -> Result<Station, String> {
         let subcritical_margin = self.margin(&loc)?;
         let (friction, reynolds, darcy_friction_factor) = self.wall(&loc)?;
         let friction_gradient_pa_m = friction / self.segment.length_m;
@@ -396,8 +472,9 @@ impl Path<'_> {
             return Err("nonfinite wall pressure gradient".into());
         }
         Ok(Station {
-            distance_m,
+            distance_m: loc.distance,
             pressure_pa: loc.p,
+            temperature_k: self.heat.map(|heat| heat.temperature(loc.distance)),
             phase: loc.phase,
             rs: loc.rs,
             rv: loc.rv,
@@ -416,8 +493,19 @@ impl Path<'_> {
 
     fn step(&self, out: &Station, distance: f64) -> Result<Segment, String> {
         let po = out.pressure_pa;
-        let head = out.mixture_density_kg_m3 * GRAVITY * self.segment.rise_m
-            + out.friction_gradient_pa_m * self.segment.length_m;
+        let center = distance + 0.5 * (out.distance_m - distance);
+        // The residual at zero pressure increment must include thermal
+        // acceleration. Cooling can reverse the sign even in horizontal flow.
+        let head = if self.heat.is_some() {
+            let inlet = self.local(po, distance)?;
+            let midpoint = self.local(po, center)?;
+            (out.momentum_pa - inlet.momentum)
+                + midpoint.in_place * GRAVITY * self.segment.rise_m
+                + self.wall(&midpoint)?.0
+        } else {
+            out.mixture_density_kg_m3 * GRAVITY * self.segment.rise_m
+                + out.friction_gradient_pa_m * self.segment.length_m
+        };
         let sign = if head < 0.0 { -1.0 } else { 1.0 };
         let space = if sign > 0.0 {
             self.fluid.max_pressure_pa - po
@@ -432,32 +520,26 @@ impl Path<'_> {
         let mut x = head.abs().min(space);
         for _ in 0..60 {
             let p = (po + sign * x).clamp(self.fluid.min_pressure_pa, self.fluid.max_pressure_pa);
-            let inlet = self.local(p)?;
-            let midpoint = self.local(po + 0.5 * (p - po))?;
+            let inlet = self.local(p, distance)?;
+            let midpoint = self.local(po + 0.5 * (p - po), center)?;
             let gravity = midpoint.in_place * GRAVITY * self.segment.rise_m;
             let friction = self.wall(&midpoint)?.0;
             let residual = (p - po) - (out.momentum_pa - inlet.momentum) - gravity - friction;
             if residual.abs() <= 1e-9 + 16.0 * f64::EPSILON * p.max(po) {
                 // A fixed nonzero drift leaves finite liquid holdup as j_l
                 // tends to zero. Its pure-gas continuation would jump.
-                if self
-                    .pipe
-                    .drift
-                    .is_some_and(|d| d.distribution > 1.0 || d.velocity_m_s > 0.0)
-                {
+                if self.pipe.has_slip() {
                     let gas_only = out.local_rate_m3_s.oil + out.local_rate_m3_s.water == 0.0;
                     if [&inlet, &midpoint]
                         .iter()
                         .any(|s| (s.rate[0] + s.rate[1] == 0.0) != gas_only)
                     {
-                        return Err(
-                            "constant drift is discontinuous at liquid disappearance".into()
-                        );
+                        return Err("drift is discontinuous at liquid disappearance".into());
                     }
                 }
                 self.margin(&midpoint)?;
                 return Ok(Segment {
-                    upstream: self.station(inlet, distance)?,
+                    upstream: self.station(inlet)?,
                     gravity,
                     friction,
                     residual,
@@ -496,7 +578,7 @@ impl Path<'_> {
     }
 
     fn march(&self, outlet_pressure_pa: f64) -> Result<Traverse, String> {
-        let outlet = self.station(self.local(outlet_pressure_pa)?, self.pipe.length_m)?;
+        let outlet = self.station(self.local(outlet_pressure_pa, self.pipe.length_m)?)?;
         let mut profile = Vec::with_capacity(self.pipe.segments as usize + 1);
         let mut gravity_pa = 0.0;
         let mut friction_pa = 0.0;
@@ -531,6 +613,7 @@ impl Path<'_> {
             residual_pa,
             max_segment_residual_pa,
             mass_rate_kg_s: self.mass,
+            heat_balance: self.heat.map(|heat| heat.balance),
             profile,
         })
     }

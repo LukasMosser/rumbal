@@ -86,6 +86,78 @@ conditions. Equivalently the wall stress is $\tau_w=f_D\rho_b j^2/8$.
 The optional nonnegative `darcy_friction_factor` overrides the correlation.
 A value of zero gives a frictionless reference.
 
+## Inclination and sensible heat
+
+Choose one `pipe.inclined_drift` model or the earlier `pipe.drift` law.
+The caller selects the flow pattern and supplies $C_0$ as `distribution`.
+The inclination above horizontal obeys $\sin\theta=\mathrm{rise}/L$.
+Both models require horizontal or rising flow and $\rho_l>\rho_g$ when
+gas and liquid coexist. Weight liquid densities by local liquid volume rates.
+
+* For `"model": "bubbly"` supply positive `surface_tension_n_m`, $\sigma$.
+  Balance capillarity and buoyancy to estimate a bubble length
+  $\ell\sim\sqrt{\sigma/[g(\rho_l-\rho_g)]}$. Equating dynamic pressure
+  to buoyancy over that length gives the fourth-root scale. Project the
+  [Harmathy rise velocity, Alkaya equation 10](https://pangea.stanford.edu/ERE/pdf/pereports/MS/Alkaya02.pdf#page=16)
+  on the pipe axis. Our closure is
+  $V_{gj}=1.53[g\sigma(\rho_l-\rho_g)/\rho_l^2]^{1/4}\sin\theta$.
+  This approximation is intended for dilute bubbles. It ignores
+  stratification and bubble crowding.
+* For `"model": "taylor_bubble"` take the tube diameter as the length
+  scale for an elongated gas bubble in a much denser liquid. Use
+  $V_{gj}=\sqrt{gD}(0.542\cos\theta+0.345\sin\theta)$ from
+  [Ando et al., equation 1](https://www.sistema.abcm.org.br/articleFiles/download/32212).
+  Reject $j/\sqrt{gD}>3.5$, a low-density-ratio approximation to the
+  [low-speed regime limit discussed by Ibarra and Nossen](https://ife.brage.unit.no/ife-xmlui/bitstream/handle/11250/2559493/Ibarra_and_Nossen_CES-D-18-00984-Postprint.pdf?isAllowed=y&sequence=1#page=4).
+  This law overpredicts one [measured drift speed](validation-data.md) by
+  32%. It omits viscosity and film dynamics and cannot model slug transients.
+
+For the [thermal example](../examples/thermal_lift.json), specify inlet
+temperature in kelvin and overall heat transfer coefficient $U$ based on
+inside wall area. A flowing stream of fixed heat capacity rate
+$C=\dot m c_p$ loses heat at $\pi D U (T-T_a)$ per metre to uniform
+surroundings at $T_a$. Integrating $C\,dT/ds=-\pi D U(T-T_a)$ gives
+
+$$
+T(s)=T_a+(T_i-T_a)\exp(-\pi D U s/C).
+$$
+
+The solver evaluates this at each face and midpoint, marching pressure
+from the outlet with the temperature fixed at each axial location.
+For $\Delta T=T-T_{ref}$ multiply oil and water $B$ by
+$\exp(\alpha_\alpha\Delta T)$ and gas $B$ by $T/T_{ref}$ at fixed pressure.
+Multiply each phase viscosity by $\exp(b_\alpha\Delta T)$, where the
+signed slopes `viscosity_slope_k_inv` are $d\ln\mu/dT$. Liquid expansion
+coefficients and slopes default to zero. The pressure-only equilibrium
+tables still determine $R_s$ and $R_v$. This one-way approximation excludes
+latent heat, pressure work, Joule–Thomson effects and conversion of
+mechanical energy to heat. It requires independent thermal calibration.
+
+```sh
+cargo run --locked -- run examples/thermal_lift.json
+cargo test --locked --test thermal
+```
+
+```python
+import json
+from pathlib import Path
+import rumbal
+
+case = json.loads(Path("examples/thermal_lift.json").read_text())
+report = rumbal.run(case, binary="target/debug/rumbal")
+print(report["inlet_pressure_pa"], report["heat_balance"])
+```
+
+The 64-segment example cools from 345 to 315.696 K at 3.662 kg/s,
+loses 343.401 kW to the surroundings and requires 6.16339 MPa inlet pressure.
+`heat_balance.residual_w` compares $C(T_i-T_o)$ with the integrated wall
+heat loss. A positive loss means cooling. The [tests](../tests/thermal.rs)
+verify the frictionless gas limit where $p+KT/p$ stays constant, even as
+cooling reverses the pressure gradient. Omit `thermal` to use the original
+isothermal JSON report. For Rust code `Pipe::traverse_thermal` takes
+`Thermal` as the final argument. Existing Rust struct literals require
+`inclined_drift: None` for `Pipe` and `thermal: None` for `MultiphaseLift`.
+
 ## Pressure balance and numerical checks
 
 Gravity acts on the in-place density $\rho_h=\sum_\alpha H_\alpha\rho_\alpha$.
@@ -175,7 +247,7 @@ condensation, live-oil gas release, static head, invalid inputs and
 critical-flow rejection.
 
 The model assumes steady cocurrent flow, common pressure, instantaneous
-equilibrium and fixed temperature. It excludes wellbore storage, heat
-transfer calculations, slugging and countercurrent flow. Field use needs
+equilibrium and optional sensible heat transfer. It excludes wellbore storage,
+transient slugging and countercurrent flow. Field use needs
 independent pressure and holdup measurements to validate the chosen PVT,
 friction and drift parameters across the operating range.

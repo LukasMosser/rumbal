@@ -1,0 +1,14 @@
+experiment,model,degrees,air_m_s,water_m_s,units,measured,predicted,error,error_percent
+ando2021,taylor_bubble,90,,,Fr,0.344,0.345000,0.001000,0.2907
+ando2021,taylor_bubble,45,,,Fr,0.491,0.627204,0.136204,27.7401
+gomez_bueno2010,taylor_bubble,90,,,Fr,0.356,0.345000,-0.011000,-3.0899
+gomez_bueno2010,taylor_bubble,75,,,Fr,0.413,0.473524,0.060524,14.6548
+gomez_bueno2010,taylor_bubble,60,,,Fr,0.460,0.569779,0.109779,23.8649
+gomez_bueno2010,taylor_bubble,45,,,Fr,0.492,0.627204,0.135204,27.4804
+gomez_bueno2010,taylor_bubble,30,,,Fr,0.493,0.641886,0.148886,30.2000
+gomez_bueno2010,taylor_bubble,15,,,Fr,0.464,0.612824,0.148824,32.0742
+gomez_bueno2010,taylor_bubble,5,,,Fr,0.436,0.570006,0.134006,30.7354
+ohnuki2000,bubbly,90,0.03,0.18,kPa/m,9.050,9.182098,0.132098,1.4596
+ohnuki2000,bubbly,90,0.03,1.06,kPa/m,9.700,9.618913,-0.081087,-0.8359
+ohnuki2000,bubbly,90,0.26,0.18,kPa/m,7.000,6.503280,-0.496720,-7.0960
+ohnuki2000,bubbly,90,0.26,1.06,kPa/m,8.500,8.430424,-0.069576,-0.8185

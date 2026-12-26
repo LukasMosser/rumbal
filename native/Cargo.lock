@@ -38,7 +38,7 @@ dependencies = [
 
 [[package]]
 name = "rumbal"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -46,7 +46,7 @@ dependencies = [
 
 [[package]]
 name = "rumbal-darcy"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "darcy",
  "rumbal",

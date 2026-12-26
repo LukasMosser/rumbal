@@ -25,6 +25,10 @@ Open `target/native-comparison.html` for the recorded [17 integrated cases](docs
 
 Open `target/spe9.html` to inspect [SPE9 on CPU, CUDA and OPM Flow](docs/spe9-native.md). The 900-day run compares all 93 accepted intervals and 80 completions. With matched timesteps and corrected water-zone pressures and wellbore heads, day-10 injection agrees within 0.001 STB/day. The report also shows where producers differ during the rate cutback.
 
+## Calculate a thermal traverse
+
+Run `rumbal run examples/thermal_lift.json` to calculate a [temperature and pressure profile](docs/traverse.md) with heat exchange and gas slip. The [measurement comparisons](docs/validation-data.md) show why the flow pattern has to be chosen with care.
+
 ## Forecast multiphase production
 
 ```sh

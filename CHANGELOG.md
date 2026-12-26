@@ -1,5 +1,10 @@
 # Rumbal releases
 
+## v0.3.0
+
+- Add optional inclined bubbly and Taylor-bubble slip models, a sensible-heat balance, local profiles and an [executable traverse](examples/thermal_lift.json). Existing isothermal JSON cases remain valid. New Rust struct fields are documented in [the traverse chapter](docs/traverse.md).
+- Compare with nine measured Taylor-bubble drift values and four air–water pressure gradients. Worst drift overprediction is 32.1%. Thermal behavior has analytical tests only. See [laboratory evidence](docs/validation-data.md) before choosing a closure.
+
 ## v0.2.0
 
 - Bundle [Darcy 90038ff](https://github.com/LukasMosser/darcy/commit/90038fff4ef269a93cde05b50c878cf07d82b566) for repeatable builds and verify its source hashes. Required CI runs live CPU comparisons for single tanks, connected systems, production and the native adapter.
