@@ -2,7 +2,7 @@
 
 [Interactive guide](index.html) · [Jupyter notebook](Rumbal.ipynb) · [Python runner](examples.py) · [Rust example](main.rs)
 
-Download `index.html` from GitHub and open it in a browser. The guide works offline without installing Rumbal. Expand each case to inspect the original input and the full CPU report. The model notes link to the repository. You can also download the `worked-examples` artifact from a successful [Verify run](https://github.com/LukasMosser/rumbal/actions/workflows/verify.yml) for seven days.
+Starting with v1.0.0-rc.2, each [platform archive](https://github.com/LukasMosser/rumbal/releases) includes this walkthrough and both CPU executables. Extract the archive and open `examples/usage/index.html` in a browser. The guide works offline. Expand each case to inspect the original input and the full CPU report. Model notes link to the matching release tag.
 
 ## Choose a starting point
 
@@ -17,22 +17,34 @@ Download `index.html` from GitHub and open it in a browser. The guide works offl
 
 In `production`, the scheduled separator pressure rises from 3 to 5 MPa on days 4–6. Holding it at 3 MPa increases cumulative oil export from 557.34 to 586.82 Sm³ in eight days. These are synthetic examples. Independent field qualification remains open.
 
-## Run the examples
+## Run from an extracted platform archive
 
-Use stable Rust and Python 3.10 or newer. Run these commands from the repository root. Only `vertical_flood` requires the native CPU binary.
+Use Python 3.10 or newer. From the directory containing `build.json`, list the examples, run two cases or run the full suite. On Windows use `python` in place of `python3`.
+
+```sh
+python3 examples/usage/examples.py --list
+python3 examples/usage/examples.py production vertical_flood
+python3 examples/usage/examples.py
+```
+
+The runner uses the standard library and the bundled Python package. To explore interactively, open `examples/usage/Rumbal.ipynb` in Jupyter with a Python kernel. Run the setup cell first, then choose any example or run all cells.
+
+If you downloaded the notebook or script separately, set `RUMBAL_ROOT` to the absolute path of the extracted archive or matching checkout before launching Jupyter or Python. This also works for the standalone walkthrough from a [Verify run](https://github.com/LukasMosser/rumbal/actions/workflows/verify.yml), which contains no solver binaries and expires after seven days.
+
+## Run from the examples ZIP or a source checkout
+
+The release asset ending in `-examples.zip` contains source code and inputs without prebuilt executables. Build both executables from the extracted folder or repository root using stable Rust. Then use the Python commands above. Only `vertical_flood` among the 17 cases requires the native CPU binary.
 
 ```sh
 cargo build --release --locked
 cargo build --release --locked --manifest-path native/Cargo.toml --target-dir target
-python3 examples/usage/examples.py --list
-python3 examples/usage/examples.py production vertical_flood
-python3 examples/usage/examples.py
-cargo run --release --locked --example usage
 ```
 
-The Python runner uses only the standard library and the local Rumbal package. Open `Rumbal.ipynb` in a Jupyter environment with a Python kernel. Run the setup cell first, then choose any example or run all cells.
+## Explore additional examples
 
-With a downloaded walkthrough, set `RUMBAL_ROOT` to the absolute path of a matching checkout or extracted CPU release that contains both executables. Then run `python3 examples.py` in the download directory or open the notebook there. The Rust, replay and CUDA instructions require the source checkout. The download contains no solver binaries.
+With Rust installed, run `cargo run --release --locked --example usage` from either archive or a checkout. The separator sweep and waterflood optimizer work with the two CPU binaries. The replay adapters require a separate build of standalone Darcy. CUDA requires the toolkit and a compatible NVIDIA host. See the guide’s **Rust, replay and CUDA** section for commands.
+
+The three drivers under `native/examples` need separate benchmark inputs. The [SPE1](../../docs/spe1-native.md) and [SPE9](../../docs/spe9-native.md) chapters describe the decks, reference data and timestep schedules.
 
 ## Reproduce the CI checks
 

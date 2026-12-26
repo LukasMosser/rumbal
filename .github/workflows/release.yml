@@ -89,6 +89,8 @@ jobs:
           pattern: package-${{ github.run_attempt }}-*
           merge-multiple: true
           path: target/dist
+      - name: Bundle source examples, offline guide and executable notebook
+        run: python3 .github/scripts/release.py companions
       - run: python3 .github/scripts/release.py checksums
       - run: python3 .github/scripts/release.py check
         env:
@@ -138,5 +140,9 @@ jobs:
           fi
           gh release create "$RELEASE_TAG" --verify-tag --generate-notes "${flags[@]}" \
             --title "Rumbal $RELEASE_TAG" --target "$GITHUB_SHA" \
-            --notes "Standalone and native CPU executables, Python interface and replayable verification manifests. CUDA requires a source build. Independent review and field qualification remain open. [Changes and validation limits](https://github.com/$GH_REPO/blob/$GITHUB_SHA/CHANGELOG.md)." \
-            SHA256SUMS rumbal-*.tar.gz rumbal-*.zip
+            --notes "Each platform archive includes both CPU executables, all 17 worked examples, the interactive guide, Jupyter notebook and verification manifests. Extract it and open examples/usage/index.html or examples/usage/Rumbal.ipynb.
+
+          Separate downloads include the [offline guide](https://github.com/$GH_REPO/releases/download/$RELEASE_TAG/rumbal-$RELEASE_TAG-guide.html), [notebook](https://github.com/$GH_REPO/releases/download/$RELEASE_TAG/rumbal-$RELEASE_TAG.ipynb) and [examples with source and inputs](https://github.com/$GH_REPO/releases/download/$RELEASE_TAG/rumbal-$RELEASE_TAG-examples.zip). For a standalone notebook set RUMBAL_ROOT to the extracted platform archive.
+
+          CUDA requires a source build. Independent review and field qualification remain open. [Changes and validation limits](https://github.com/$GH_REPO/blob/$GITHUB_SHA/CHANGELOG.md)." \
+            SHA256SUMS rumbal-*.tar.gz rumbal-*.zip rumbal-*.html rumbal-*.ipynb

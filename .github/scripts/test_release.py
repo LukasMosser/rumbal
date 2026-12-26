@@ -5,6 +5,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
+import zipfile
 
 import release
 
@@ -59,9 +60,42 @@ class ReleaseTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     release.checksums(folder, "v0.1.0")
                 (folder / f"rumbal-v0.1.0-{target}.{ext}").write_bytes(target.encode())
+            for name in release.companion_names("v0.1.0"):
+                with self.assertRaises(ValueError):
+                    release.checksums(folder, "v0.1.0")
+                (folder / name).write_bytes(name.encode())
             names = sorted(folder.iterdir())
             release.checksums(folder, "v0.1.0")
             self.assertEqual((folder / "SHA256SUMS").read_text().splitlines(), [
                 f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}" for p in names])
             with self.assertRaises(ValueError):
                 release.checksums(folder, "v0.1.0")
+
+    def test_downloads_match_the_checkout_and_contain_all_examples(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            tag = release.release_tag()
+            release.companions(folder, tag)
+            bundle, guide, notebook = release.companion_names(tag)
+            for standalone, source in ((guide, release.GUIDE), (notebook, release.NOTEBOOK)):
+                data = (folder / standalone).read_bytes()
+                self.assertEqual(data, (release.ROOT / source).read_bytes())
+                self.assertIn(tag.encode(), data)
+            tracked = release.output("git", "ls-files", "--", "examples/", "native/examples/").splitlines()
+            with zipfile.ZipFile(folder / bundle) as archive:
+                prefix = Path(bundle).stem + "/"
+                for name in tracked:
+                    self.assertEqual(archive.read(prefix + name), (release.ROOT / name).read_bytes())
+                self.assertNotIn(prefix + "build.json", archive.namelist())
+                self.assertFalse(any("__pycache__" in name for name in archive.namelist()))
+
+    def test_missing_or_stale_extracted_guide_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / release.GUIDE
+            with self.assertRaisesRegex(ValueError, "index.html"):
+                release.verify_sources(root, [release.GUIDE])
+            path.parent.mkdir(parents=True)
+            path.write_text("stale")
+            with self.assertRaisesRegex(ValueError, "index.html"):
+                release.verify_sources(root, [release.GUIDE])

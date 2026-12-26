@@ -22,7 +22,6 @@ import examples as demos
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-URL = "https://github.com/LukasMosser/rumbal/blob/main/"
 NATIVE = "vertical_flood"
 CHAPTER = {
     "gas": "gas",
@@ -52,25 +51,30 @@ GROUPS = {
 
 INTRO = """Run the setup once, then choose any case. Each section validates a synthetic input, runs the solver and extracts engineering results. The thermal and isothermal traverses share the multiphase_lift model. The Darcy waterflood uses a second executable and a reservoir deck.
 
-Use Python 3.10 or later. Start in the repository or set RUMBAL_ROOT to a matching checkout or extracted CPU release. Build both executables in a source checkout. A release archive already contains both binaries.
+Use Python 3.10 or later. An extracted platform archive already contains both CPU executables. Open examples/usage/Rumbal.ipynb in Jupyter or run the Python script from the archive root. If the notebook or script is elsewhere, set RUMBAL_ROOT to the absolute path of the extracted archive or matching source checkout before starting Python.
 
 The JSON interface uses absolute pressures in Pa, time in seconds and rates per second. Sm³ means standard cubic metres on the case’s component basis. One day is 86,400 seconds and one MPa is 1,000,000 Pa. The Darcy deck uses FIELD units and its adapter reports SI.
 
 These are reproducible synthetic checks. Independent field qualification remains open."""
+QUICK_START = """python3 examples/usage/examples.py --list
+python3 examples/usage/examples.py production vertical_flood
+python3 examples/usage/examples.py"""
 BUILD = """cargo build --release --locked
 cargo build --release --locked --manifest-path native/Cargo.toml --target-dir target"""
 RUST = "cargo run --release --locked --example usage"
 WORKFLOWS = (
-    "Sweep separator settings and timestep sizes, replay an optimized waterflood "
-    "with the native CPU adapter, then run both regression adapters with standalone Darcy."
+    "Sweep separator settings and timestep sizes, then replay an optimized waterflood "
+    "with the native CPU adapter. Run from the archive or checkout root."
 )
-EXTRA = """export PYTHONPATH="$PWD/python"
-export RUMBAL_BIN="$PWD/target/release/rumbal"
-export RUMBAL_DARCY_BIN="$PWD/target/release/rumbal-darcy"
-python3 examples/sweep.py
-python3 examples/native_optimizer.py --case waterflood
-
-cargo build --locked --manifest-path native/vendor/darcy/Cargo.toml --bin darcy --target-dir target
+SOLVERS = """export PYTHONPATH="$PWD/python"
+solvers="$PWD/target/release"
+if [ -f build.json ]; then solvers="$PWD/bin"; fi
+export RUMBAL_BIN="$solvers/rumbal"
+export RUMBAL_DARCY_BIN="$solvers/rumbal-darcy"
+"""
+EXTRA = SOLVERS + """python3 examples/sweep.py
+python3 examples/native_optimizer.py --case waterflood"""
+REPLAY = SOLVERS + """cargo build --locked --manifest-path native/vendor/darcy/Cargo.toml --bin darcy --target-dir target
 export DARCY_BIN="$PWD/target/debug/darcy"
 python3 -m rumbal.darcy examples/darcy/dead_oil.DATA.in
 base=bench/production/cases/shared_manifold
@@ -185,6 +189,8 @@ def generate():
     cases = {p.stem for p in (ROOT / "examples").glob("*.json")} | {NATIVE}
     if cases != demos.DEMOS.keys() or cases != CHAPTER.keys():
         raise ValueError("Each example must have a demo and a model chapter")
+    version = "v" + run(demos.ENGINE, "--version").split()[1]
+    url = f"https://github.com/LukasMosser/rumbal/blob/{version}/"
     runner = (sys.executable, HERE / "examples.py")
     listing = run(*runner, "--list").splitlines()
     if [line.split()[0] for line in listing] != list(demos.DEMOS):
@@ -211,10 +217,14 @@ def generate():
 
     cell(
         "intro",
-        "# Rumbal · Worked examples\n\n"
+        f"# Rumbal · Worked examples · {version}\n\n"
         + INTRO
+        + "\n\n### Run from an extracted archive"
+        + shell(QUICK_START)
+        + "\n\nOn Windows use `python` in place of `python3`."
+        + "\n\n### Build from the examples ZIP or a source checkout"
         + shell(BUILD)
-        + "\n\nRun shell commands from the project root. In an extracted release replace target/release/ with bin/. Run the Python setup below, then any example independently.",
+        + "\n\nRun shell commands from the project root. Run the Python setup below, then any example independently.",
     )
     cell("setup", setup, "")
     nav = '<a href="#start">Setup</a>'
@@ -230,6 +240,7 @@ def generate():
         if not (ROOT / doc).is_file():
             raise FileNotFoundError(doc)
         commands, report = solve_original(name, path)
+        packaged = commands.replace("target/release/", "bin/")
         buf = io.StringIO()
         with redirect_stdout(buf):
             fn()
@@ -238,7 +249,10 @@ def generate():
         title = title.removesuffix(".")
         cell(
             name + "-notes",
-            f"## {i}  {title}\n\n{desc}\n\n[Input file]({URL}{path.as_posix()}) · [Model notes]({URL}{doc})"
+            f"## {i}  {title}\n\n{desc}\n\n[Input file]({url}{path.as_posix()}) · [Model notes]({url}{doc})"
+            + "\n\n**Platform archive**"
+            + shell(packaged)
+            + "\n\n**Source build**"
             + shell(commands),
         )
         cell(name, code, summary)
@@ -253,7 +267,9 @@ def generate():
             section += trend(report["states"])
             rust = rust_example(report["states"])
         section += (
-            "<h4>Command line</h4>"
+            "<h4>Command line · platform archive</h4>"
+            + box(packaged)
+            + "<h4>Command line · source build</h4>"
             + box(commands)
             + '<h4>Python &nbsp;·&nbsp; <a href="#start">Setup</a></h4>'
             + box(code)
@@ -269,7 +285,7 @@ def generate():
             "Full JSON report for the original input",
             box(json.dumps(report, indent=1, allow_nan=False), "report"),
         )
-        section += f'<p><a href="{URL}{doc}">Derivation and limits ↗</a></p></section>\n'
+        section += f'<p><a href="{url}{doc}">Derivation and limits ↗</a></p></section>\n'
         sections.append(section)
     for selection in ([], ["production", NATIVE]):
         expected = "".join(outputs[name] for name in selection or demos.DEMOS)
@@ -277,12 +293,14 @@ def generate():
             raise ValueError(f"The example runner differs from individual demos for {selection}")
     cell(
         "extras",
-        "## Additional entry points\n\nUse the Rust library from the source repository."
+        "## Additional entry points\n\nWith Rust installed, run the typed example from the archive or checkout root."
         + shell(RUST)
         + "\n\n"
         + WORKFLOWS
         + shell(EXTRA)
-        + "\n\n### CUDA on a compatible host\n\n"
+        + "\n\n### Build standalone Darcy and run both replay adapters"
+        + shell(REPLAY)
+        + "\n\n### Build CUDA on a compatible host\n\n"
         + CUDA
         + shell(GPU),
     )
@@ -298,15 +316,17 @@ def generate():
     nav += '<h3>More interfaces</h3><a href="#extra">Rust, replay and CUDA</a>'
     page = Template(read(HERE / "guide.html.in")).substitute(
         count=len(cases),
-        version="v" + run(demos.ENGINE, "--version").split()[1],
+        version=version,
         nav=nav,
         content="".join(sections),
         intro="".join(f"<p>{escape(p)}</p>" for p in INTRO.split("\n\n")),
+        quick_start=box(QUICK_START),
         build=box(BUILD),
         setup=box(setup),
         rust=rust,
         workflows=WORKFLOWS,
         extra=box(EXTRA),
+        replay=box(REPLAY),
         cuda=CUDA,
         gpu=box(GPU),
     )

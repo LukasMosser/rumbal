@@ -64,9 +64,12 @@ section{break-before:page}
 <h1>From tank pressure to production decisions</h1>
 <aside>Start with <a href="#production">production</a> to see how a separator setting affects two wells. Explore all 15 standalone models, a thermal variant and native Darcy.</aside>
 $intro
-<h4>Build from source</h4>
+<h4>Run from an extracted archive</h4>
+$quick_start
+<p>On Windows use <code>python</code> in place of <code>python3</code>.</p>
+<h4>Build from the examples ZIP or a source checkout</h4>
 $build
-<p>Run commands in the project root. In an extracted release, replace <code>target/release/</code> with <code>bin/</code>. Windows executables end in <code>.exe</code>. The shell examples use macOS or Linux syntax.</p>
+<p>Run commands in the project root. Choose the platform archive or source build commands for each case. Windows executables end in <code>.exe</code>. The shell examples use macOS or Linux syntax.</p>
 <h4>Python setup · run once</h4>
 $setup
 </section>
@@ -74,12 +77,14 @@ $content
 <section id="extra">
 <small>Additional interfaces</small>
 <h2>Use the Rust library</h2>
-<p>The Cargo example in <code>examples/usage/main.rs</code> reads a typed production case. Run it from the repository root.</p>
+<p>The Cargo example in <code>examples/usage/main.rs</code> reads a typed production case. With Rust installed, run it from the archive or checkout root.</p>
 $rust
-<h2>Run the source-only workflows</h2>
+<h2>Sweep settings and replay a waterflood</h2>
 <p>$workflows</p>
 $extra
-<h2>Run on CUDA</h2>
+<h2>Build standalone Darcy and run both replay adapters</h2>
+$replay
+<h2>Build CUDA on a compatible host</h2>
 <p>$cuda</p>
 $gpu
 </section>
