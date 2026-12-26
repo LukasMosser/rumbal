@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Stable tag matching Cargo.toml (vX.Y.Z)
+        description: Exact Cargo.toml version (vX.Y.Z or vX.Y.Z-rc.N)
         type: string
         required: true
       publish:
@@ -62,6 +62,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: cargo build --release --locked --bin rumbal
+      - run: cargo build --release --locked --manifest-path native/Cargo.toml --target-dir target
       - run: python .github/scripts/release.py package
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -131,7 +132,11 @@ jobs:
           # Atomic ref creation fails if another release already took this tag.
           gh api --method POST "repos/$GH_REPO/git/refs" \
             -f "ref=refs/tags/$RELEASE_TAG" -f "sha=$GITHUB_SHA" --silent
-          gh release create "$RELEASE_TAG" --verify-tag --generate-notes \
+          flags=()
+          if [[ "$RELEASE_TAG" == *-rc.* ]]; then
+            flags+=(--prerelease --latest=false)
+          fi
+          gh release create "$RELEASE_TAG" --verify-tag --generate-notes "${flags[@]}" \
             --title "Rumbal $RELEASE_TAG" --target "$GITHUB_SHA" \
-            --notes "Standalone CLI and Python interface. The native CPU and CUDA adapter builds from source. Experimental, pending independent field qualification. [Changes and validation limits](https://github.com/$GH_REPO/blob/$GITHUB_SHA/CHANGELOG.md)." \
+            --notes "Standalone and native CPU executables, Python interface and replayable verification manifests. CUDA requires a source build. Independent review and field qualification remain open. [Changes and validation limits](https://github.com/$GH_REPO/blob/$GITHUB_SHA/CHANGELOG.md)." \
             SHA256SUMS rumbal-*.tar.gz rumbal-*.zip

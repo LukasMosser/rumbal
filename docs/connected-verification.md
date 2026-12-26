@@ -13,11 +13,11 @@ To explore the reference simulations, run `python3 bench/connected/report.py` fr
 - [Field histories](../bench/connected/results/field.csv) contain total storage, well transfers and component errors.
 - [Summary](../bench/connected/results/summary.json) lists per-case maxima, thresholds, diagnostic options and counts. Empty `failures` columns indicate passing records.
 
-To run the actual Darcy decks, use Python 3.10+ and a sibling Darcy checkout. These commands leave the saved references untouched.
+To run the actual Darcy decks, use Python 3.10+ and the pinned Darcy source. These commands leave the saved references untouched.
 
 ```sh
 cargo build --release --locked
-cargo build --release --locked --manifest-path ../darcy/Cargo.toml --bin darcy --target-dir target/darcy
+cargo build --release --locked --manifest-path native/vendor/darcy/Cargo.toml --bin darcy --target-dir target/darcy
 export RUMBAL_BIN=target/release/rumbal
 export DARCY_BIN=target/darcy/release/darcy
 python3 bench/connected/cases.py --check

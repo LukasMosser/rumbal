@@ -5,6 +5,7 @@ import itertools
 import json
 import math
 from pathlib import Path
+import tempfile
 import unittest
 
 from bench.spe9 import compare, flow, report
@@ -55,6 +56,36 @@ class SPE9(unittest.TestCase):
         for backend in ("cpu", "cuda"):
             self.assertLess(abs(float(steps[2][backend])-float(steps[2]["flow"])), .001)
         self.assertEqual(len(report.load(RESULTS)["steps"]), 93)
+
+    def test_candidate_cpu_replay_retains_original_gpu_and_flow_provenance(self):
+        replay = data("rc1-cpu")
+        ref = data("summary")
+        self.assertTrue(replay["passed"])
+        for key in ("rows", "limits", "reversed", "grid_states"):
+            self.assertEqual(replay[key], ref[key])
+        sources = replay["trajectory_sources"]
+        self.assertEqual(sources["cpu"], "local replay")
+        self.assertEqual(sources["cuda"], "recorded")
+        self.assertEqual(sources["cuda_sha256"], data("hardware")["outputs"]["cuda"])
+        self.assertEqual(sources["restart_sha256"], data("flow-matched")["output"]["SPE9.UNRST"])
+        for name, limit in ref["limits"].items():
+            self.assertLessEqual(replay["maxima"][name]["value"], limit)
+
+    def test_local_replay_rejects_archive_overwrite_and_input_substitution(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            exe = folder/"unused"
+            deck = folder/"SPE9.DATA"
+            for destination in (RESULTS, folder/"results"):
+                with self.assertRaisesRegex(ValueError, "separate output"):
+                    compare.live_cpu(folder, destination, exe, deck)
+            (folder/"hardware.json").write_text("{}")
+            with self.assertRaisesRegex(ValueError, "original signed"):
+                compare.live_cpu(folder, folder/"new", exe, deck)
+            (folder/"hardware.json").write_bytes((RESULTS/"hardware.json").read_bytes())
+            deck.write_bytes(b"modified")
+            with self.assertRaisesRegex(ValueError, "wrong replay input"):
+                compare.live_cpu(folder, folder/"new", exe, deck)
 
     def test_signed_connections_and_controls(self):
         perfs = defaultdict(list)

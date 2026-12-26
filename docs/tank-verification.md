@@ -8,7 +8,7 @@ Run from the Rumbal root with Python 3.10+ and Cargo. The [case generator](../be
 
 ```sh
 cargo build --release --locked
-cargo build --release --locked --manifest-path ../darcy/Cargo.toml --bin darcy --target-dir target/darcy
+cargo build --release --locked --manifest-path native/vendor/darcy/Cargo.toml --bin darcy --target-dir target/darcy
 export RUMBAL_BIN=target/release/rumbal
 export DARCY_BIN=target/darcy/release/darcy
 python3 bench/tank/cases.py --check

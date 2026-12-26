@@ -35,6 +35,7 @@ CHAPTERS = {
     "integration": "Integration and controls",
     "CONTRIBUTING": "Contributing",
     "automation": "Triage and Codex",
+    "qualification": "Independent release review",
     "releases": "Releases",
 }
 

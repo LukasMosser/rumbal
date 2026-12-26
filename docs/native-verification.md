@@ -6,7 +6,7 @@ The suite covers **17 synthetic systems over 95 intervals**, with 329 block stat
 
 ## Run the suite
 
-From Rumbal with a sibling Darcy checkout containing the native interface, run
+From the Rumbal checkout with its pinned Darcy source, run
 
 ```sh
 cargo build --release --locked

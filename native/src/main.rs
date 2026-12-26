@@ -9,6 +9,13 @@ const HELP: &str = "rumbal-darcy <validate|run> <CASE.json|-> <DECK.DATA> [--bac
 fn execute() -> Result<(), String> {
     let mut args = env::args().skip(1);
     let command = args.next().unwrap_or_else(|| "--help".into());
+    if command == "--version" || command == "-V" {
+        if args.next().is_some() {
+            return Err(HELP.into());
+        }
+        println!("rumbal-darcy {}", env!("CARGO_PKG_VERSION"));
+        return Ok(());
+    }
     if command == "--help" || command == "-h" {
         println!("{HELP}");
         return Ok(());
@@ -42,7 +49,7 @@ fn execute() -> Result<(), String> {
         serde_json::to_string(&model.run(&d, backend)?).map_err(|e| e.to_string())?
     } else {
         model.start(&d, backend)?;
-        json!({"kind":model.kind,"valid":true,"schema_version":1,"backend":backend}).to_string()
+        json!({"kind":model.kind,"valid":true,"schema_version":1,"engine_version":env!("CARGO_PKG_VERSION"),"backend":backend}).to_string()
     };
     println!("{answer}");
     Ok(())

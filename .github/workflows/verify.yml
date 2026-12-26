@@ -75,8 +75,10 @@ jobs:
           python -V
       - name: Run Rust unit, integration and documentation tests
         run: cargo test --locked
-      - name: Build standalone release binary
-        run: cargo build --release --locked
+      - name: Build standalone and native CPU release binaries
+        run: |
+          cargo build --release --locked
+          cargo build --release --locked --manifest-path native/Cargo.toml --target-dir target
       - name: Check generated benchmarks
         run: |
           for suite in tank connected production native; do
@@ -91,7 +93,7 @@ jobs:
           python bench/validation/inclined.py --check
           python -m unittest discover -s tests -v
           python examples/sweep.py
-      - name: Package and smoke-test the standalone distribution
+      - name: Package and replay both CLI verification suites
         run: python .github/scripts/release.py package
       - name: Build the offline comparison reports
         if: runner.os == 'Linux'

@@ -127,3 +127,30 @@ python3 bench/spe9/report.py --results target/spe9-crossflow/results
 ```
 
 The optional `--label closed` Flow run and `python3 bench/spe9/sensitivity.py --cpu target/spe9-crossflow/cpu.jsonl` regenerate the producer diagnostic. The `tight` label is an experimental setting that failed to complete this clock. Neither variant enters the primary comparison.
+
+## Check a candidate CPU build against the archived GPU run
+
+When the original v0.2.0 trajectories and hardware manifest are available,
+place them in `target/spe9-crossflow` alongside the `baseline` and `matched`
+Flow directories. The compact CSVs alone cannot reproduce the all-cell
+audit. The following command verifies the original input and trajectory
+digests. It runs the local CPU driver and compares its trajectory with the
+recorded CUDA and Flow results at every accepted step. It records the new
+binary and trajectory digests under `trajectory_sources` and writes separate
+reports. No CUDA hardware or remote compute is used by this command.
+
+```sh
+cargo build --locked --release --manifest-path native/Cargo.toml --target-dir target --example spe9_steps
+python3 bench/spe9/compare.py --inputs target/spe9-crossflow \
+  --live-cpu target/release/examples/spe9_steps --output target/spe9-local
+```
+
+This checks whether a new CPU implementation remains consistent with the
+recorded run. It cannot establish GPU parity for a newly built executable.
+
+The [v1.0.0-rc.1 local CPU replay](../bench/spe9/results/rc1-cpu.json)
+passed the same regression limits across all 93 intervals. Against the
+recorded v0.2.0 H100 trajectory, the largest pressure difference was
+$2.39\times10^{-6}$ psi and the largest saturation difference was
+$2.44\times10^{-10}$ or less. The replay reproduced all 81 producer
+returns. The day-400 difference from Flow remains 12.06 psi.

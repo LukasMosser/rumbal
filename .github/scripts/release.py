@@ -1,4 +1,4 @@
-"""Package the standalone CLI and smoke-test the extracted Python interface."""
+"""Package both CPU executables and replay the verification manifests after extraction."""
 import argparse
 import hashlib
 import json
@@ -24,8 +24,11 @@ def output(*cmd):
 
 
 def validate_tag(tag, version):
-    if not re.fullmatch(r"v(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){2}", tag) or tag != "v" + version:
-        raise ValueError(f"expected a stable vX.Y.Z tag matching Cargo.toml (v{version})")
+    match = re.fullmatch(r"v(0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}(-rc\.[1-9][0-9]*)?", tag)
+    if not match or tag != "v" + version:
+        raise ValueError(f"expected a vX.Y.Z or vX.Y.Z-rc.N tag matching Cargo.toml (v{version})")
+    if match[1] != "0" and not match[2]:
+        raise ValueError("stable production releases are blocked pending independent qualification")
 
 
 def release_tag():
@@ -70,6 +73,29 @@ if not abs(report["states"][-1]["pressure_pa"] - 15e6) <= 1.:
 """, binary], cwd=root, check=True)
 
 
+def audit(root, save):
+    """Repeat the source-independent audit before and after archiving."""
+    for script, name in (("audit.py", "qualification.json"), ("native.py", "native-verification.json")):
+        command = [sys.executable, "-I", "-B", "-S", "-X", "utf8",
+                   str(root / "bench/qualification" / script), "--root", str(root)]
+        if script == "audit.py":
+            command.append("--require-all")
+        with tempfile.TemporaryDirectory() as temp:
+            report = Path(temp) / name
+            run = subprocess.run([*command, "--output", str(report)], cwd=root, check=False)
+            if run.returncode:
+                if report.exists():
+                    data = json.loads(report.read_bytes())
+                    print(data.get("error"), [c.get("file") for c in data.get("cases", [])
+                                              if c["verification"] != "passed"])
+                run.check_returncode()
+            value = report.read_bytes()
+            if save:
+                (root / name).write_bytes(value)
+            elif (root / name).read_bytes() != value:
+                raise ValueError(f"archive replay differs from {name}")
+
+
 def package(tag):
     rustc = output("rustc", "-vV")
     target = next(line.split()[1] for line in rustc.splitlines() if line.startswith("host: "))
@@ -81,18 +107,25 @@ def package(tag):
         root = Path(temp) / name
         (root / "bin").mkdir(parents=True)
         shutil.copy2(ROOT / "target/release" / exe, root / "bin" / exe)
+        adapter = exe.replace("rumbal", "rumbal-darcy")
+        shutil.copy2(ROOT / "target/release" / adapter, root / "bin" / adapter)
         for path in output("git", "ls-files", "--", "examples/*.json", "examples/sweep.py",
+                           "bench/qualification/*.py", "bench/native/cases/vertical_flood.*",
+                           "native/darcy-pin.json", "native/vendor/darcy/LICENSE",
                            "python/rumbal/*.py", "CHANGELOG.md", "docs/*.md").splitlines():
             (root / path).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / path, root / path)
         shutil.copyfile(ROOT / "docs/releases.md", root / "README.md")
-        meta = dict(tag=tag, commit=output("git", "rev-parse", "HEAD"), target=target, rustc=rustc)
+        meta = dict(tag=tag, commit=output("git", "rev-parse", "HEAD"), target=target, rustc=rustc,
+                    darcy_commit=json.loads((root / "native/darcy-pin.json").read_text())["commit"])
         (root / "build.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+        audit(root, save=True)
         archive = shutil.make_archive(str(Path(temp) / name), "zip" if fmt == "zip" else "gztar",
                                       root_dir=temp, base_dir=name)
         extracted = Path(temp) / "check"
         shutil.unpack_archive(archive, extracted)
         smoke_test(extracted / name, exe, tag)
+        audit(extracted / name, save=False)
         result = DIST / Path(archive).name
         shutil.copyfile(archive, result)
         print(result)
