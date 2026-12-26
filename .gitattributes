@@ -2,3 +2,4 @@
 * text=auto eol=lf
 
 .github/workflows/*.lock.yml linguist-generated=true
+native/vendor/darcy/** linguist-vendored=true

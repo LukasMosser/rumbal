@@ -65,7 +65,7 @@ select{width:100%;font-size:13px}#scrub{gap:7px}#when{width:100%}#peak{width:100
 <div class="table"><table id="split"></table></div>
 </section>
 <footer>FIELD units. Pressures are absolute, except hydrostatic heads and differences in psi.
-Rates are positive in each well’s declared direction. Flow may allow reverse flow in individual connections. Darcy closes a connection under reversed drawdown.
+Rates are positive in each well’s declared direction. Negative rates show flow returning to a layer. This comparison enables signed producer connections on both Darcy solvers.
 The grid statistics cover all 9,000 cells and well pressure errors cover all 26 wells. Comparisons use the same accepted interval lengths.</footer>
 <script>
 "use strict";
@@ -239,7 +239,7 @@ function inspect(){
   $('warning').hidden=!current.length&&!reversed.length;
   $('warning').textContent=(current.length?`Reverse flow in OPM Flow at day ${s.day} in block(s) ${current.join(', ')}. `:'')+
     (reversed.length?`The selected completion has a negative Flow component rate in ${reversed.length} intervals, first on day ${reversed[0]}. `:'')+
-    'Darcy does not model crossflow.';
+    'Compare signed rates and the net well totals.';
   $('caption').textContent='The table gives simulator values and signed differences for the selected cell and well. Pressure and saturation are cell values. Head is completion pressure minus datum BHP.';
  }else if(tab==='max'){
   table('readings',['Maximum absolute difference','CPU vs Flow','CUDA vs Flow','CPU vs CUDA'],errors.map(k=>

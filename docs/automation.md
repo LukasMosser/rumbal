@@ -35,7 +35,7 @@ Review updates to the [compiler and authentication settings](https://github.gith
 
 ## Verification and delivery
 
-[Verify](https://github.com/LukasMosser/rumbal/actions/workflows/verify.yml) runs on pull requests and every push to `main`. Its `Required checks` job requires all quality and matrix jobs to succeed. Linux, Apple silicon macOS and Windows build the CLI, run the tests and smoke-test extracted packages. Linux publishes five offline comparison reports as a seven-day artifact. The evidence distinguishes recorded data from live solver runs. The separate native adapter requires the adjacent Darcy repository and its own live tests.
+[Verify](https://github.com/LukasMosser/rumbal/actions/workflows/verify.yml) runs on pull requests and every push to `main`. Its `Required checks` job requires all quality and matrix jobs to succeed. Linux, Apple silicon macOS and Windows build the CLI, run the tests and smoke-test extracted packages. Linux publishes five offline comparison reports as a seven-day artifact. The evidence distinguishes recorded data from live solver runs. The required Linux job checks the Darcy pin and runs live CPU tank, connected, production and native comparisons. OPM Flow and H100 results use recorded data.
 
 The repository has a single owner. Pull requests, resolved conversations, the successful GitHub Actions check and a linear history protect `main`. Requiring a second review would block the sole maintainer. Revisit review counts when adding maintainers. Keep generated releases immutable and use a new version for corrections. Follow the [release runbook](releases.md) to rehearse a candidate or deliberately publish a private release.
 

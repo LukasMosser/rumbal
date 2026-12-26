@@ -1,0 +1,63 @@
+-- Two oil producers and two injectors, each perforated in both layers.
+-- Constant B and viscosity make every connection rate independently calculable.
+RUNSPEC
+DIMENS 4 1 2 /
+FIELD
+OIL
+WATER
+GAS
+GRID
+DX 8*200 /
+DY 8*200 /
+DZ 8*40 /
+TOPS 4*5000 4*5040 /
+PORO 8*0.2 /
+PERMX 4*150 4*80 /
+COPY
+ PERMX PERMY /
+/
+PERMZ 8*4 /
+PROPS
+PVTW 3000 1 0 1 0 /
+ROCK 3000 1E-5 /
+DENSITY 50 62.4 0.05 /
+PVDO 100 1 1 5000 1 1 /
+PVDG 100 1 0.2 5000 1 0.2 /
+SWOF 0.2 0 1 0 1 1 0 0 /
+SGOF 0 0 1 0 0.8 1 0 0 /
+SOLUTION
+PRESSURE 4*3000 4*3020 /
+SWAT 4*0.3 4*0.35 /
+SGAS 4*0.08 4*0.04 /
+SCHEDULE
+WELSPECS
+ P1 G 1 1 5000 OIL /
+ P2 G 4 1 5020 OIL /
+ IW G 2 1 5010 WATER /
+ IG G 3 1 5020 GAS /
+/
+COMPDAT
+ P1 2* 1 2 OPEN * 0.7 0.5 /
+ P2 2* 1 2 OPEN * 0.9 0.5 /
+ IW 2* 1 2 OPEN * 0.8 0.5 /
+ IG 2* 1 2 OPEN * 0.6 0.5 /
+/
+WCONPROD
+ P1 OPEN BHP 5* 2780 /
+ P2 OPEN ORAT 100 4* 1500 /
+/
+WCONINJE
+ IW WATER OPEN RATE 130 * 4000 /
+ IG GAS OPEN RATE 40 * 4000 /
+/
+TSTEP 2*0.25 /
+WCONPROD
+ P1 OPEN BHP 5* 2900 /
+ P2 OPEN ORAT 75 4* 1500 /
+/
+WCONINJE
+ IW WATER OPEN RATE 90 * 4000 /
+ IG GAS OPEN RATE 20 * 4000 /
+/
+TSTEP 2*0.5 /
+END

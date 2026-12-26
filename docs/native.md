@@ -4,7 +4,7 @@ Use the [native Rust driver](../native/src/lib.rs) for feedback between a gridde
 
 ## Run a two-layer waterflood
 
-Place the two checkouts side by side as `rumbal` and `darcy`. Darcy must export `darcy::coupling::Session`. The [adapter crate](../native/Cargo.toml) depends on both libraries by path. The main Rumbal package still builds alone. From Rumbal, use
+The source tree includes a [pinned Darcy revision](../native/darcy-pin.json). Run `python3 native/verify_pin.py` to verify its files. The [adapter crate](../native/Cargo.toml) depends on both libraries by path. The main Rumbal package still builds alone. From Rumbal, use
 
 ```sh
 cargo build --locked --release --manifest-path native/Cargo.toml --target-dir target
@@ -97,17 +97,17 @@ For component inventory $U$, cumulative separator exports $E$ and delivered inje
 
 ## Verification on NVIDIA hardware
 
-The [SPE9 hardware run](spe9-native.md) includes the updated water-zone and injector startup calculations. The following [earlier integrated run](../bench/native/results/cuda.json) predates those changes and compared both backends of one CUDA-enabled binary on an NVIDIA H100 80 GB HBM3 with CUDA 12.8.1 and Rust 1.88.0. All 17 systems and 95 accepted intervals passed. The [paired tank comparisons](native-verification.md) test a separate reservoir implementation. CPU versus CUDA instead tests consistency of the two Darcy implementations. The recorded maxima include every requested block, well and completion.
+The [SPE9 hardware run](spe9-native.md) and [integrated H100 run](../bench/native/results/cuda.json) use the same [Darcy revision](https://github.com/LukasMosser/darcy/commit/90038fff4ef269a93cde05b50c878cf07d82b566) and include the water-zone and injector startup corrections. SPE9 opts into signed producer returns. The integrated adapter retains the one-way policy. The integrated run compared both backends of one CUDA-enabled binary on an NVIDIA H100 80 GB HBM3 with CUDA 12.8.1 and Rust 1.88.0. All 17 systems and 95 accepted intervals passed. The [paired tank comparisons](native-verification.md) test a separate reservoir implementation. CPU versus CUDA instead tests consistency of the two Darcy implementations. The recorded maxima include every requested block, well and completion.
 
 | CPU versus CUDA quantity | Maximum absolute difference | Limit |
 |---|---:|---:|
 | Block pressure | $2.39\times10^{-7}$ Pa | 0.1 Pa |
 | Producer or injector BHP | $1.94\times10^{-7}$ Pa | 0.1 Pa |
 | Phase saturation | $9.16\times10^{-16}$ | $10^{-8}$ |
-| Scaled component rate | $1.10\times10^{-13}$ | $10^{-6}$ |
-| Scaled component volume | $1.10\times10^{-13}$ | $10^{-6}$ |
+| Scaled component rate | $7.62\times10^{-14}$ | $10^{-6}$ |
+| Scaled component volume | $7.62\times10^{-14}$ | $10^{-6}$ |
 
-The [hardware check](../bench/native/modal_cuda.py) ran Darcy's coupling tests first, including failed-trial recovery. It used the Cartesian black-oil sources based on Darcy `bb8ad05` with the coupling changes. The recorded `input_sha256` identifies the exact build and fixtures. A subsequent equivalent validation expression cleanup and an extra heterogeneous connection test were checked locally on CPU. Separate METRIC history and specialized waterflood drivers are outside this interface.
+The [hardware check](../bench/native/modal_cuda.py) ran Darcy's coupling tests first, including failed-trial recovery. The 13 checks include signed producer returns, trial recovery and injector columns on CPU and CUDA. The recorded `input_sha256` identifies the exact v0.2.0 build and fixtures. Separate METRIC history and specialized waterflood drivers are outside this interface.
 
 ```sh
 python3 bench/native/report.py

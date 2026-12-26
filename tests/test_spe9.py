@@ -66,6 +66,9 @@ class SPE9(unittest.TestCase):
                 reverse.append(day)
                 self.assertNotEqual(name, "INJE1")
             for backend in ("cpu", "cuda"):
+                self.assertEqual(any(float(r[backend+"_"+c]) < -1e-10 for c in compare.COMP),
+                                 any(float(r["flow_"+c]) < -1e-10 for c in compare.COMP),
+                                 (backend, day, name, r["block"]))
                 if name == "INJE1":
                     self.assertLess(abs(float(r[backend+"_water"])-float(r["flow_water"])), .05)
         self.assertEqual(len(reverse), 81)
@@ -93,6 +96,20 @@ class SPE9(unittest.TestCase):
         self.assertEqual(variant["sources"]["cpu_jsonl_sha256"], data("hardware")["outputs"]["cpu"])
         self.assertEqual(variant["matched"]["controls"]["mode_differences_vs_cpu"], 0)
         self.assertEqual(variant["closed"]["reversed_producer_completions"], 0)
+
+    def test_crossflow_startup_and_cutback(self):
+        s = data("summary")
+        self.assertIs(s["producer_crossflow"], True)
+        self.assertEqual(s["reversed"], {"cpu": 81, "cuda": 81})
+        self.assertIs(data("hardware")["producer_crossflow"], True)
+        for row in rows("steps"):
+            for e in ("cpu_", "cuda_"):
+                self.assertLess(float(row[e+"p"]), 12.1)
+                self.assertLess(float(row[e+"head"]), 1.73)
+                if 310 <= float(row["day"]) <= 360:
+                    self.assertLess(float(row[e+"completion_oil"]), .51)
+                    self.assertLess(float(row[e+"completion_gas"]), .74)
+        self.assertEqual(s["maxima"]["cpu_p"]["block"], 3374)
 
     def test_signed_component_ledgers(self):
         initial = data("summary")["initial_inventory"]

@@ -1,6 +1,6 @@
 # SPE9 on Darcy CPU, CUDA and OPM Flow
 
-At day 10, **INJE1 delivered 620.979704 STB/day in Flow and 620.979047 on both Darcy backends**. The original Darcy estimate was 667.795 STB/day. Two effects dominated the discrepancy. The simulators took different steps to day 10, and Darcy initialized water-zone pressures too low. Smaller errors came from the pressure used for segment density and the initial injector column.
+At day 10, **INJE1 delivered 620.979704 STB/day in Flow and 620.979191 on both Darcy backends**. The original Darcy estimate was 667.795 STB/day. Two effects dominated the discrepancy. The simulators took different steps to day 10, and Darcy initialized water-zone pressures too low. Smaller errors came from the pressure used for segment density and the initial injector column.
 
 Run `python3 bench/spe9/report.py` and open `target/spe9.html` to inspect the recorded trajectories offline. The [intervals](../bench/spe9/results/steps.csv), [wells](../bench/spe9/results/wells.csv), [completions](../bench/spe9/results/completions.csv) and [component ledgers](../bench/spe9/results/balances.csv) include every accepted interval. The [summary](../bench/spe9/results/summary.json) gives the initial state differences, maxima, locations and regression limits.
 
@@ -50,6 +50,7 @@ An underestimated cell pressure increases the pressure available for injection. 
 | Also correct segment midpoints | 1746.397725 | 621.010218 |
 | Also predict the startup column, CPU | 1747.542454 | 620.979047 |
 | Same corrections, CUDA | 1747.542454 | 620.979047 |
+| Predict producer columns and enable signed returns, both backends | 1747.542454 | 620.979191 |
 | Flow 2024.10 | 1747.542589 | 620.979704 |
 
 The [short CPU example](../native/examples/spe9.rs) now defaults to the matched first 30 days. It still reads the less precise three-report CSV in the sibling Darcy project. Its `--coarse` and `--half-steps` options reproduce the earlier schedules with corrected physics. They give 641.619 and 590.632 STB/day at day 10. The standalone adaptive solver remains free to choose its own clock.
@@ -60,24 +61,24 @@ The [comparison](../bench/spe9/compare.py) checks 846,000 paired block states in
 
 | Quantity | CPU vs Flow | CUDA vs Flow | CPU vs CUDA |
 |---|---:|---:|---:|
-| INJE1 rate | 0.013082 | 0.013082 | 5.62e-7 |
-| Any INJE1 completion | 0.005734 | 0.005734 | 2.46e-7 |
-| Cell pressure, psi | 35.1805 | 35.1805 | 3.04e-6 |
-| Water saturation | 0.00038467 | 0.00038467 | 4.73e-10 |
-| Gas saturation | 0.013633 | 0.013633 | 2.52e-10 |
-| Oil saturation | 0.013658 | 0.013658 | 4.73e-10 |
-| Well BHP, psi | 48.221 | 48.221 | 1.20e-6 |
-| Any oil completion rate | 90.509 | 90.509 | 5.64e-7 |
-| Any water completion rate | 0.63249 | 0.63249 | 2.46e-7 |
-| Any gas completion rate | 179.202 | 179.202 | 3.67e-6 |
+| INJE1 rate | 0.00878928 | 0.00878951 | 4.23084e-07 |
+| Any INJE1 completion | 0.00385741 | 0.00385751 | 1.84485e-07 |
+| Cell pressure, psi | 12.0596 | 12.0596 | 2.3916e-06 |
+| Water saturation | 0.000384788 | 0.000384788 | 2.43121e-10 |
+| Gas saturation | 0.00271047 | 0.00271047 | 1.3445e-10 |
+| Oil saturation | 0.00232568 | 0.00232568 | 2.1279e-10 |
+| Well BHP, psi | 2.38654 | 2.38654 | 1.462e-06 |
+| Any oil completion rate | 23.8534 | 23.8534 | 5.99767e-07 |
+| Any water completion rate | 0.582853 | 0.582853 | 1.84485e-07 |
+| Any gas completion rate | 26.3852 | 26.3852 | 3.01026e-06 |
 
-**Producer differences remain.** Both Darcy runs matched all active well control modes. Initial producer column estimates differ, with maximum head discrepancy 127.12 psi on day 1. Flow reports 81 reversed connections across days 310–360. Darcy closes connections with reversed drawdown. The largest grid pressure difference is at block 2340 on day 310. Peak gas saturation difference is at block 541 on day 340.
+**Signed producer returns.** Both solvers use the [mixed-well equations](../native/vendor/darcy/docs/crossflow.md) and the flowing startup predictor. Both match every active control mode and all 81 reversed connections by time, producer and block over days 310–360. On day 310 the maximum pressure gap fell from 35.18 to 0.133 psi. The maximum oil completion gap fell from 90.51 to 0.312 STB/day. Day-one maximum head error fell from 127.12 to 1.72 psi. The [one-way baseline](https://github.com/LukasMosser/rumbal/tree/v0.1.0/bench/spe9/results) is preserved in v0.1.0.
 
-In a separate [controlled experiment](../bench/spe9/results/crossflow.json), disabling producer crossflow in Flow reduced the day-310 maximum oil allocation difference from 90.51 to 0.75 STB/day and gas from 179.20 to 5.30 Mscf/day. Grid pressure error increased from 35.18 to 78.08 psi. The modified run followed a different convergence path and violated PRODU14's pressure floor on day 890. Crossflow accounts for much of the allocation difference. It does not explain all pressure differences. Two tighter-tolerance trials encountered a shut-in or failed solve involving PRODU16 at day 370. All primary results use the original controls and default Flow tolerances.
+**Residual discrepancy.** The largest pressure gap now occurs on day 400 at block 3374. On that day PRODU17 meets nearly the same total oil rate in both simulators, yet its completion in block 975 differs by about 23.85 STB/day. Agreement on the net rate can hide materially different layer allocations. The [alternative Flow run](../bench/spe9/results/crossflow.json) disabled producer crossflow, changed the convergence path and violated PRODU14's pressure floor on day 890. It is diagnostic only. All primary results use original controls and default Flow tolerances.
 
 ## Conservation and acceptance
 
-Rates are positive along each well's declared direction. Negative rates retain Flow's reverse flow. The reader maps `ICON` coordinates to one-based global blocks and takes signed component rates directly from `XCON`. The head is connection pressure minus BHP. We retain small negative Flow gas saturations and differences between summed connection rates and `XWEL` rates. The latter reach 11.09 STB/day oil, 0.3502 STB/day water and 15.66 Mscf/day gas. Rescaling allocations would hide these differences.
+Rates are positive along each well's declared direction. Negative rates retain producer returns in all three runs. The reader maps `ICON` coordinates to one-based global blocks and takes signed component rates directly from `XCON`. The head is connection pressure minus BHP. We retain small negative Flow gas saturations and differences between summed connection rates and `XWEL` rates. The latter reach 11.09 STB/day oil, 0.3502 STB/day water and 15.66 Mscf/day gas. Rescaling allocations would hide these differences.
 
 For each component, sum the field inventory $U$ from restart `FIPOIL`, `FIPWAT` or `FIPGAS` in Flow, or use Darcy's reservoir inventory. Take well production $q_p$, injection $q_i$ and cumulative amounts $P,A$ independently. The signed residuals are
 
@@ -89,8 +90,8 @@ Divide both by $\max(U_0+A_n,P_n,1)$ in the component's FIELD units. The separat
 
 | Maximum absolute fraction | Flow | CPU | CUDA |
 |---|---:|---:|---:|
-| Interval | 4.23e-7 | 5.79e-12 | 5.59e-12 |
-| Cumulative | 1.82e-6 | 1.24e-11 | 1.35e-11 |
+| Interval | 4.23043e-07 | 5.79469e-12 | 5.58986e-12 |
+| Cumulative | 1.8224e-06 | 1.16666e-11 | 1.00763e-11 |
 
 The numerical regression requires injector and individual injector connection errors below 0.05 STB/day against Flow. CPU–CUDA limits are 0.0001 psi for pressures and heads, 0.0001 FIELD rate units for each component, $10^{-7}$ for saturation and solution ratio and $10^{-8}$ for relative volumes. Each Darcy balance must close within $10^{-8}$. Passing these limits leaves the producer and grid deviations above visible as diagnostics. This synthetic comparison cannot establish field accuracy.
 
@@ -103,13 +104,13 @@ python3 -m unittest discover -s tests -p 'test_spe9*.py' -v
 python3 bench/spe9/report.py
 ```
 
-For a new trajectory, use the sibling Darcy checkout with the coupling changes. Its `bench/fetch.py` supplies the pinned deck and includes. Build with `--features cuda` on a CUDA host and choose `--backend cuda` for the device solver. The command below runs the CPU solver.
+For a new trajectory, use the included Darcy solver and a sibling Darcy checkout for synthetic inputs. Its `bench/fetch.py` supplies the pinned deck and includes. Build with `--features cuda` on a CUDA host and choose `--backend cuda` for the device solver. The command below runs the CPU solver.
 
 ```sh
 mkdir -p target/spe9
 cargo build --locked --release --manifest-path native/Cargo.toml --target-dir target --example spe9_steps
 target/release/examples/spe9_steps --backend cpu --steps bench/spe9/dt.txt \
-  ../darcy/.data/spe9/SPE9.DATA > target/spe9/live-cpu.jsonl
+  ../darcy/.data/spe9/SPE9.DATA --producer-crossflow > target/spe9/live-cpu.jsonl
 ```
 
 The output is JSON Lines, one initial state and one record per accepted interval. Each block tuple contains global ID, pressure, water saturation, gas saturation, solution gas ratio and vaporized oil ratio. Oil saturation is the remainder. Component vectors are oil, water and gas. Only use complete runs with a successful exit.
@@ -119,9 +120,10 @@ The following optional commands incur Modal charges. They regenerate the [Flow i
 ```sh
 uv run --no-project --with modal modal run bench/spe9/modal_flow.py
 uv run --no-project --with modal modal run bench/spe9/modal_flow.py --label matched
-uv run --no-project --with modal modal run bench/spe9/modal_darcy.py
-python3 bench/spe9/compare.py --cells target/spe9/cells.csv.gz
-python3 bench/spe9/report.py --results target/spe9/results
+uv run --no-project --with modal modal run bench/spe9/modal_darcy.py --producer-crossflow
+cp -R target/spe9/baseline target/spe9/matched target/spe9-crossflow/
+python3 bench/spe9/compare.py --inputs target/spe9-crossflow --output target/spe9-crossflow/results --cells target/spe9-crossflow/cells.csv.gz
+python3 bench/spe9/report.py --results target/spe9-crossflow/results
 ```
 
-The optional `--label closed` Flow run and `python3 bench/spe9/sensitivity.py` regenerate the producer diagnostic. The `tight` label is an experimental setting that failed to complete this clock. Neither variant enters the primary comparison.
+The optional `--label closed` Flow run and `python3 bench/spe9/sensitivity.py --cpu target/spe9-crossflow/cpu.jsonl` regenerate the producer diagnostic. The `tight` label is an experimental setting that failed to complete this clock. Neither variant enters the primary comparison.

@@ -15,7 +15,7 @@ import struct
 def _reader():
     # Import only for live runs. Avoid adding another project's bench package
     # to sys.path or colliding with a module called "run".
-    path = Path(__file__).resolve().parents[3] / "darcy/bench/flow/run.py"
+    path = Path(__file__).resolve().parents[2] / "native/vendor/darcy/bench/flow/run.py"
     return runpy.run_path(str(path))["arrays"]
 
 

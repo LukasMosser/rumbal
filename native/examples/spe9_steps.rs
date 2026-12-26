@@ -1,6 +1,6 @@
 //! Replay a prefix of OPM Flow's accepted SPE9 intervals as exact Darcy trials.
 //!
-//! spe9_steps --backend cpu|cuda --steps dt_days.txt SPE9.DATA > darcy.jsonl
+//! spe9_steps --backend cpu|cuda --steps dt_days.txt SPE9.DATA [--producer-crossflow] > darcy.jsonl
 //! Each input line is a positive *duration* in days. Every JSONL row uses FIELD
 //! units. Block tuples are [one-based global cell, pressure, Sw, Sg, Rs, Rv].
 //! Component vectors are [oil, water, gas], positive in the well's direction.
@@ -17,7 +17,8 @@ use std::{
     io::{self, Write},
 };
 
-const USAGE: &str = "usage: spe9_steps --backend cpu|cuda --steps dt_days.txt SPE9.DATA";
+const USAGE: &str =
+    "usage: spe9_steps --backend cpu|cuda --steps dt_days.txt SPE9.DATA [--producer-crossflow]";
 const BLOCKS: usize = 24 * 25 * 15;
 const DAY_EPS: f64 = 1e-9;
 const CNV: f64 = 1e-9;
@@ -198,7 +199,12 @@ fn audit(
     Ok(())
 }
 
-fn write_row(out: &mut impl Write, backend: &str, s: &Step) -> Result<(), String> {
+fn write_row(
+    out: &mut impl Write,
+    backend: &str,
+    producer_crossflow: bool,
+    s: &Step,
+) -> Result<(), String> {
     let r = &s.report;
     if r.blocks.len() != BLOCKS || s.inventory.iter().any(|x| !x.is_finite() || *x < 0.) {
         return Err("missing blocks or invalid component inventory".into());
@@ -230,7 +236,7 @@ fn write_row(out: &mut impl Write, backend: &str, s: &Step) -> Result<(), String
         );
     }
     let row = json!({
-        "backend":backend,"day":r.day,"dt":s.dt,"blocks":r.blocks,"wells":wells,
+        "backend":backend,"producer_crossflow":producer_crossflow,"day":r.day,"dt":s.dt,"blocks":r.blocks,"wells":wells,
         "inventory":s.inventory,"production":r.production,"injection":r.injection,
         "produced":r.produced,"injected":r.injected,"step_error":s.step_error,
         "balance_error":s.balance_error,"cnv":s.stats.max_cnv,"material_balance":s.stats.max_balance,
@@ -243,7 +249,11 @@ fn write_row(out: &mut impl Write, backend: &str, s: &Step) -> Result<(), String
 }
 
 fn main() -> Result<(), String> {
-    let args: Vec<_> = env::args().skip(1).collect();
+    let mut args: Vec<_> = env::args().skip(1).collect();
+    let crossflow = args.last().is_some_and(|s| s == "--producer-crossflow");
+    if crossflow {
+        args.pop();
+    }
     let [b, backend, t, file, path] = args.as_slice() else {
         return Err(USAGE.into());
     };
@@ -276,9 +286,12 @@ fn main() -> Result<(), String> {
         "cuda" => return Err("CUDA unavailable, rebuild with --features cuda".into()),
         _ => return Err(USAGE.into()),
     };
+    if crossflow {
+        sim = sim.with_producer_crossflow()?;
+    }
     let mut out = io::BufWriter::new(io::stdout().lock());
     let initial = sim.current().inventory;
-    write_row(&mut out, backend, sim.current())?;
+    write_row(&mut out, backend, crossflow, sim.current())?;
     for (i, (report, dt)) in clock.into_iter().enumerate() {
         let specs = deck
             .controls
@@ -307,7 +320,7 @@ fn main() -> Result<(), String> {
                 trial.step().report.day
             )
         })?;
-        write_row(&mut out, backend, sim.accept(trial)?)?;
+        write_row(&mut out, backend, crossflow, sim.accept(trial)?)?;
     }
     out.flush().map_err(|e| e.to_string())
 }

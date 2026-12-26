@@ -133,5 +133,5 @@ jobs:
             -f "ref=refs/tags/$RELEASE_TAG" -f "sha=$GITHUB_SHA" --silent
           gh release create "$RELEASE_TAG" --verify-tag --generate-notes \
             --title "Rumbal $RELEASE_TAG" --target "$GITHUB_SHA" \
-            --notes "Standalone CLI and Python interface. Built from $GITHUB_SHA." \
+            --notes "Standalone CLI and Python interface. The native CPU and CUDA adapter builds from source. Experimental, pending independent field qualification. [Changes and validation limits](https://github.com/$GH_REPO/blob/$GITHUB_SHA/CHANGELOG.md)." \
             SHA256SUMS rumbal-*.tar.gz rumbal-*.zip
