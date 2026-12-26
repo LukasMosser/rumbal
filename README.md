@@ -2,11 +2,13 @@
 
 **Production systems as code.** Describe a reservoir, wells, gathering lines and operating schedule in a versioned JSON file. Run it through a Rust library, a command line or a Python script. The same numerical code serves all three.
 
-**v1.0.0-rc.1 is a release candidate for independent review.** It is experimental. [Reproduce the verification manifests](docs/qualification.md) before evaluating a use case. Stable v1.0 publication is blocked pending independent review and field evidence. The main package includes fifteen runnable models. The [native Darcy adapter](docs/native.md) adds CPU and CUDA forecasts with multi-completion wells and injectors. The [laboratory checks](docs/validation-data.md) are preliminary. Field validation and production qualification remain open.
+**v1.0.0-rc.2 is a release candidate for independent review.** It is experimental. [Reproduce the verification manifests](docs/qualification.md) before evaluating a use case. Stable v1.0 publication is blocked pending independent review and field evidence. The main package includes fifteen runnable models. The [native Darcy adapter](docs/native.md) adds CPU and CUDA forecasts with multi-completion wells and injectors. The [laboratory checks](docs/validation-data.md) are preliminary. Field validation and production qualification remain open.
 
 [Open a request](https://github.com/LukasMosser/rumbal/issues/new/choose) · [Triage and Codex](docs/automation.md) · [Contribute](CONTRIBUTING.md) · [CI runs](https://github.com/LukasMosser/rumbal/actions/workflows/verify.yml) · [Releases](docs/releases.md)
 
 ## Explore 17 worked examples
+
+The [rc.2 downloads](https://github.com/LukasMosser/rumbal/releases/tag/v1.0.0-rc.2) include the full walkthrough in every platform archive. Extract one and run `python3 examples/usage/examples.py` from its root. The guide, notebook and examples ZIP are also available separately.
 
 Open the [Jupyter notebook](examples/usage/Rumbal.ipynb) on GitHub or download the [interactive guide](examples/usage/index.html) and open it locally. The guide works offline and includes the input files, commands, Python code and full CPU reports. Start with `production` to see how separator pressure affects oil export, then run `vertical_flood` to inspect individual Darcy completions.
 

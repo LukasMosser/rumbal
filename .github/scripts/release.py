@@ -9,6 +9,9 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import zipfile
+
+from check_packaged_examples import check_examples
 
 ROOT = Path(__file__).resolve().parents[2]
 DIST = ROOT / "target/dist"
@@ -17,10 +20,63 @@ TARGETS = {
     "aarch64-apple-darwin": "tar.gz",
     "x86_64-pc-windows-msvc": "zip",
 }
+GUIDE = "examples/usage/index.html"
+NOTEBOOK = "examples/usage/Rumbal.ipynb"
+# Include the two Rust crates and the pinned Darcy source so that the Rust
+# examples and optional replay adapters can be built outside a checkout.
+SOURCE_PATHS = (
+    "examples/", "Cargo.toml", "Cargo.lock", "src/", "native/", "python/rumbal/*.py",
+    "CHANGELOG.md", "docs/*.md", "bench/qualification/*.py", "bench/native/cases/",
+    "bench/native/cases.py", "bench/native/compare.py", "bench/production/cases.py",
+    "bench/production/cases/shared_manifold.*", "bench/connected/cases.py",
+    "bench/connected/compare.py", "bench/tank/cases.py", "bench/tank/compare.py",
+)
 
 
 def output(*cmd):
     return subprocess.check_output(cmd, cwd=ROOT, text=True).strip()
+
+
+def sources():
+    files = output("git", "ls-files", "--", *SOURCE_PATHS).splitlines()
+    required = {GUIDE, NOTEBOOK, "examples/usage/examples.py", "examples/usage/main.rs",
+                "examples/usage/README.md", "examples/sweep.py", "examples/native_optimizer.py"}
+    if not required.issubset(files):
+        raise ValueError(f"missing tracked examples: {sorted(required.difference(files))}")
+    for name in files:
+        path = ROOT / name
+        if path.is_symlink() or not path.is_file() or not path.resolve().is_relative_to(ROOT):
+            raise ValueError(f"invalid release source {name}")
+    return files
+
+
+def verify_sources(root, files):
+    for name in files:
+        path = root / name
+        if not path.is_file() or path.read_bytes() != (ROOT / name).read_bytes():
+            raise ValueError(f"missing or changed file in extracted archive: {name}")
+
+
+def companion_names(tag):
+    return (f"rumbal-{tag}-examples.zip", f"rumbal-{tag}-guide.html", f"rumbal-{tag}.ipynb")
+
+
+def companions(folder, tag):
+    """Build the same platform-independent downloads once per release."""
+    folder.mkdir(parents=True, exist_ok=True)
+    bundle, guide, notebook = companion_names(tag)
+    files = sources()
+    prefix = Path(bundle).stem
+    with zipfile.ZipFile(folder / bundle, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for name in files:
+            archive.write(ROOT / name, f"{prefix}/{name}")
+        archive.write(ROOT / "docs/releases.md", f"{prefix}/README.md")
+    with tempfile.TemporaryDirectory() as tmp:
+        shutil.unpack_archive(folder / bundle, tmp)
+        verify_sources(Path(tmp) / prefix, files)
+    shutil.copyfile(ROOT / GUIDE, folder / guide)
+    shutil.copyfile(ROOT / NOTEBOOK, folder / notebook)
+    print("Verified", bundle, "and copied", guide, notebook)
 
 
 def validate_tag(tag, version):
@@ -109,10 +165,8 @@ def package(tag):
         shutil.copy2(ROOT / "target/release" / exe, root / "bin" / exe)
         adapter = exe.replace("rumbal", "rumbal-darcy")
         shutil.copy2(ROOT / "target/release" / adapter, root / "bin" / adapter)
-        for path in output("git", "ls-files", "--", "examples/*.json", "examples/sweep.py",
-                           "bench/qualification/*.py", "bench/native/cases/vertical_flood.*",
-                           "native/darcy-pin.json", "native/vendor/darcy/LICENSE",
-                           "python/rumbal/*.py", "CHANGELOG.md", "docs/*.md").splitlines():
+        files = sources()
+        for path in files:
             (root / path).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / path, root / path)
         shutil.copyfile(ROOT / "docs/releases.md", root / "README.md")
@@ -124,7 +178,9 @@ def package(tag):
                                       root_dir=temp, base_dir=name)
         extracted = Path(temp) / "check"
         shutil.unpack_archive(archive, extracted)
+        verify_sources(extracted / name, files)
         smoke_test(extracted / name, exe, tag)
+        check_examples(extracted / name)
         audit(extracted / name, save=False)
         result = DIST / Path(archive).name
         shutil.copyfile(archive, result)
@@ -132,9 +188,10 @@ def package(tag):
 
 
 def checksums(folder, tag):
-    expected = sorted(f"rumbal-{tag}-{target}.{ext}" for target, ext in TARGETS.items())
+    archives = [f"rumbal-{tag}-{target}.{ext}" for target, ext in TARGETS.items()]
+    expected = sorted([*archives, *companion_names(tag)])
     if sorted(p.name for p in folder.iterdir()) != expected:
-        raise ValueError("expected exactly one archive for every supported target")
+        raise ValueError("expected three platform archives, examples ZIP, guide and notebook")
     lines = []
     for name in expected:
         path = folder / name
@@ -146,12 +203,14 @@ def checksums(folder, tag):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("check", "package", "checksums"))
+    parser.add_argument("command", choices=("check", "package", "companions", "checksums"))
     command = parser.parse_args().command
     tag = release_tag()
     if command == "check":
         check_remote(os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_SHA"], tag)
     elif command == "package":
         package(tag)
+    elif command == "companions":
+        companions(DIST, tag)
     else:
         checksums(DIST, tag)

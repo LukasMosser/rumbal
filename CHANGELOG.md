@@ -1,5 +1,11 @@
 # Rumbal releases
 
+## v1.0.0-rc.2
+
+- Ship the [17 worked examples](examples/usage/README.md), interactive HTML guide, executable notebook, Rust and Python examples and supporting cases in every platform archive. The guide, notebook and a source examples ZIP are also individual release assets covered by `SHA256SUMS`.
+- After extraction, compare the files with the tested sources, replay all 17 cases against the notebook, run 20 separator sweep combinations and check 14 supported CPU optimization replays over 77 steps. Three multi-completion cases remain outside the optimizer's allocation model.
+- This candidate changes distribution and verification only. The equations, numerical limits, Darcy pin and recorded CPU, CUDA and Flow evidence are unchanged. Independent review and field qualification remain open.
+
 ## v1.0.0-rc.1
 
 - This candidate is for independent review. Publication of a stable v1.0 release remains blocked pending independent review and field qualification.
