@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Check a simulation result
+    url: https://github.com/LukasMosser/rumbal/blob/main/docs/verification.md
+    about: Find the reference cases, numerical limits and refinement tests before reporting a discrepancy.

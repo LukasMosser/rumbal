@@ -4,6 +4,8 @@
 
 Rumbal is an experimental reference implementation. The main package includes twelve runnable models. The [native Darcy adapter](docs/native.md) adds CPU and CUDA forecasts with multi-completion wells and injectors. The [laboratory checks](docs/validation-data.md) are preliminary. Field validation and production qualification remain open.
 
+[Open a request](https://github.com/LukasMosser/rumbal/issues/new/choose) · [Triage and Codex](docs/automation.md) · [Contribute](CONTRIBUTING.md) · [CI runs](https://github.com/LukasMosser/rumbal/actions/workflows/verify.yml) · [Releases](docs/releases.md)
+
 ## Run a native Darcy forecast
 
 With the Darcy checkout containing `darcy::coupling` alongside Rumbal, run

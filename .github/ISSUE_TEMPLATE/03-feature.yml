@@ -1,0 +1,44 @@
+name: Feature request
+description: Propose new physics, a control, an interface change or a workflow improvement.
+title: "[Feature] "
+labels: [enhancement, triage]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Tanks and aquifers
+        - Wells and networks
+        - Darcy coupling
+        - CLI and Python
+        - Benchmarks and verification
+        - Documentation
+        - CI and releases
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What decision or calculation is difficult today? Describe a representative use case without sharing proprietary data.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Give a small example of the inputs and outputs. Include units and any changes to existing cases or scripts.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: How would you verify the feature? For new physics, suggest a limiting case, analytical result or published reference.
+      placeholder: |
+        - A two-tank fixture reproduces …
+        - An existing input without the new option still …
+    validations:
+      required: true

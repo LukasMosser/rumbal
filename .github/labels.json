@@ -1,0 +1,16 @@
+{
+  "triage": ["fbca04", "Needs scope, evidence and an owner"],
+  "needs info": ["fef2c0", "Missing information needed to reproduce or evaluate the request"],
+  "ready": ["0e8a16", "Reviewed scope and acceptance criteria, ready for implementation"],
+  "in progress": ["1d76db", "Implementation or investigation is under way"],
+  "numerical discrepancy": ["b60205", "Model or solver differs from a reference result"],
+  "task": ["5319e7", "Bounded implementation or verification work"],
+  "breaking change": ["b60205", "Changes an existing interface, schema or unit convention"],
+  "dependencies": ["0366d6", "Updates to packages or GitHub Actions"],
+  "tanks": ["bfdadc", "Material balance, PVT, communicating tanks and aquifers"],
+  "production": ["bfdadc", "Wells, pipes, gathering, separation and integrated forecasts"],
+  "darcy": ["bfdadc", "Darcy CPU and CUDA coupling"],
+  "interface": ["bfdadc", "Rust API, CLI, JSON and Python bindings"],
+  "verification": ["bfdadc", "Numerical evidence, comparison data and test coverage"],
+  "ci": ["c5def5", "Repository automation, builds and releases"]
+}

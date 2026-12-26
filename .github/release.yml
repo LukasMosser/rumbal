@@ -1,0 +1,16 @@
+changelog:
+  categories:
+    - title: Breaking changes
+      labels: ['breaking change']
+    - title: Numerical corrections and verification
+      labels: ['numerical discrepancy', verification]
+    - title: New capabilities
+      labels: [enhancement]
+    - title: Bug fixes
+      labels: [bug]
+    - title: Documentation
+      labels: [documentation]
+    - title: Tooling and dependencies
+      labels: [ci, dependencies]
+    - title: Other changes
+      labels: ['*']

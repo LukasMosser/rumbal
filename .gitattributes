@@ -1,0 +1,4 @@
+# Preserve byte-for-byte benchmark hashes in Windows checkouts.
+* text=auto eol=lf
+
+.github/workflows/*.lock.yml linguist-generated=true

@@ -1,0 +1,62 @@
+name: Numerical discrepancy
+description: Investigate a difference in pressures, rates, phase behavior, convergence or conservation.
+title: "[Numerics] "
+labels: [numerical discrepancy, triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use a synthetic or published case. Omit credentials, field data and proprietary decks.
+        The first differing interval is often more useful than the final error.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Tanks and aquifers
+        - Wells and networks
+        - Darcy coupling
+        - CLI and Python
+        - Benchmarks and verification
+        - Documentation
+        - CI and releases
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: case
+    attributes:
+      label: Case and command
+      description: Give a fixture path or minimal example, any changes and the command that reproduces the result.
+    validations:
+      required: true
+  - type: textarea
+    id: solvers
+    attributes:
+      label: Solvers and versions
+      description: Identify the Rumbal revision and the reference calculation. For a comparison, include solver revisions, CPU or GPU model, tolerances and whether results came from a live run or saved data.
+    validations:
+      required: true
+  - type: textarea
+    id: interval
+    attributes:
+      label: First differing timestep
+      description: Include elapsed time, step length, active controls and location. For a steady calculation, identify the operating point.
+      placeholder: "SPE9, day 10 after steps of 1, 3 and 6 days, INJE1, block 6600, BHP limit 4000 psia."
+  - type: textarea
+    id: values
+    attributes:
+      label: Expected and observed values
+      description: Include units, sign convention, reference source and tolerance. For solver failure, give the last residual and stopping criterion.
+      placeholder: |
+        Quantity and units
+        Reference value and source
+        Observed value
+        Acceptable difference
+    validations:
+      required: true
+  - type: textarea
+    id: balances
+    attributes:
+      label: Conservation checks
+      description: If available, give signed oil, water and gas residuals for this interval and the cumulative history. Mention any mismatch between summed completion rates and well totals.

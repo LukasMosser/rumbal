@@ -1,36 +1,135 @@
 name: Verify
-on: [push, pull_request]
-permissions:
-  contents: read
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  merge_group:
+  workflow_dispatch:
+
+permissions: {}
+
+# Supersede stale PR runs, preserving the verification record for each main commit.
+concurrency:
+  group: verify-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  PYTHONUTF8: '1'
+  RUST_BACKTRACE: '1'
+
 jobs:
-  tests:
-    strategy:
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+  quality:
+    name: Formatting, lint and automation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - run: cargo fmt --check
-      - run: cargo clippy --all-targets --locked -- -D warnings
-      - run: cargo test --locked
-      - run: cargo build --locked --release
-      - name: Test CLI and Python interface
+      - name: Check Rust formatting including the optional Darcy adapter
+        run: |
+          cargo fmt --all --check
+          rustfmt --edition 2021 --check native/src/*.rs native/examples/*.rs native/tests/*.rs
+      - name: Lint all standalone targets
+        run: cargo clippy --all-targets --locked -- -D warnings
+      - name: Check API documentation
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: cargo doc --no-deps --locked
+      - name: Test issue and release automation
+        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py' -v
+
+  tests:
+    name: Solver and CLI (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Show toolchain
+        run: |
+          rustc -Vv
+          cargo -V
+          python -V
+      - name: Run Rust unit, integration and documentation tests
+        run: cargo test --locked
+      - name: Build standalone release binary
+        run: cargo build --release --locked
+      - name: Check generated benchmarks
+        run: |
+          for suite in tank connected production native; do
+            python "bench/$suite/cases.py" --check
+          done
+      - name: Test CLI, Python and recorded Darcy and SPE9 results
         env:
           PYTHONPATH: python
-          RUMBAL_BIN: target/release/rumbal
+          RUMBAL_BIN: target/release/rumbal${{ runner.os == 'Windows' && '.exe' || '' }}
         run: |
-          python3 bench/tank/cases.py --check
-          python3 bench/tank/report.py
-          python3 bench/connected/cases.py --check
-          python3 bench/connected/report.py
-          python3 bench/production/cases.py --check
-          python3 bench/production/report.py
-          python3 bench/native/cases.py --check
-          python3 bench/native/report.py
-          python3 bench/spe9/report.py
-          python3 bench/validation/vertical.py --check
-          python3 -m unittest discover -s tests -v
-          python3 examples/sweep.py
+          python bench/validation/vertical.py --check
+          python -m unittest discover -s tests -v
+          python examples/sweep.py
+      - name: Package and smoke-test the standalone distribution
+        run: python .github/scripts/release.py package
+      - name: Build the offline comparison reports
+        if: runner.os == 'Linux'
+        run: |
+          for suite in tank connected production native spe9; do
+            python "bench/$suite/report.py" --output "target/reports/$suite.html"
+            test -s "target/reports/$suite.html"
+          done
+      - name: Save the five offline comparison reports
+        if: runner.os == 'Linux'
+        id: reports
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verification-reports-${{ github.run_attempt }}
+          path: target/reports/*.html
+          if-no-files-found: error
+          retention-days: 7
+      - name: Link the reports and identify the verification scope
+        if: runner.os == 'Linux'
+        env:
+          REPORT_URL: ${{ steps.reports.outputs.artifact-url }}
+        run: |
+          {
+            echo '### Numerical verification'
+            echo "[Download the five offline reports]($REPORT_URL) (retained for seven days)."
+            echo
+            echo 'CI runs Rumbal against recorded reference results. Live Darcy, OPM Flow and CUDA runs are separate checks.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  required:
+    name: Required checks
+    needs: [quality, tests]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require every dependency to succeed
+        env:
+          QUALITY: ${{ needs.quality.result }}
+          TESTS: ${{ needs.tests.result }}
+        run: |
+          echo "Quality $QUALITY, solver matrix $TESTS"
+          test "$QUALITY" = success
+          test "$TESTS" = success
