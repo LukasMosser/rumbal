@@ -1,0 +1,55 @@
+name: Bug report
+description: Report a crash, rejected input, broken interface or unexpected behavior.
+title: "[Bug] "
+labels: [bug, triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For a difference in calculated values, choose **Numerical discrepancy**.
+        Use synthetic inputs and remove credentials, private paths and field data from logs.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Tanks and aquifers
+        - Wells and networks
+        - Darcy coupling
+        - CLI and Python
+        - Benchmarks and verification
+        - Documentation
+        - CI and releases
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: What went wrong
+      description: Include the error message and tell us which workflow this blocks.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Start from a checked-in example if possible. Include the command and any input changes.
+      placeholder: |
+        1. Start with examples/network.json.
+        2. Change …
+        3. Run target/release/rumbal validate examples/network.json.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: Mention the last working revision if this is a regression.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Give the release or commit, OS, architecture and relevant Rust, Python or CUDA versions.

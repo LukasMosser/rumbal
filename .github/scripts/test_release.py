@@ -1,0 +1,58 @@
+"""Release guardrails without network access or a live GitHub token."""
+import hashlib
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import release
+
+
+class ReleaseTests(unittest.TestCase):
+    def test_only_stable_tag_for_current_version(self):
+        release.validate_tag("v0.1.0", "0.1.0")
+        for value in ("", "0.1.0", "v0.1.1", "v0.01.0", "v0.1.0-rc1", "v0.1.0\n", "v0.1.0; id"):
+            with self.subTest(tag=value), self.assertRaises(ValueError):
+                release.validate_tag(value, value[1:] if value != "v0.1.1" else "0.1.0")
+
+    def test_only_successful_push_to_main_for_exact_commit(self):
+        sha = "e" * 40
+        success = dict(head_sha=sha, status="completed", conclusion="success")
+
+        def check(head=sha, runs=(success,), refs=()):
+            responses = {
+                "git/ref/heads/main": {"object": {"sha": head}},
+                f"actions/workflows/verify.yml/runs?branch=main&event=push&head_sha={sha}&per_page=1":
+                    {"workflow_runs": runs},
+                "git/matching-refs/tags/v0.1.0": refs,
+            }
+
+            def output(cli, cmd, endpoint):
+                self.assertEqual((cli, cmd), ("gh", "api"))
+                return json.dumps(responses[endpoint.removeprefix("repos/owner/repo/")])
+
+            with patch.object(release, "output", output):
+                release.check_remote("owner/repo", sha, "v0.1.0")
+
+        check(refs=[{"ref": "refs/tags/v0.1.0-rc1"}])
+        for args in ({"head": "new"}, {"runs": []}, {"runs": [dict(success, status="queued")]},
+                     {"runs": [dict(success, conclusion="failure")]},
+                     {"runs": [dict(success, head_sha="old")]},
+                     {"refs": [{"ref": "refs/tags/v0.1.0"}]}):
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                check(**args)
+
+    def test_checksums_require_complete_asset_set(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            for target, ext in release.TARGETS.items():
+                with self.assertRaises(ValueError):
+                    release.checksums(folder, "v0.1.0")
+                (folder / f"rumbal-v0.1.0-{target}.{ext}").write_bytes(target.encode())
+            names = sorted(folder.iterdir())
+            release.checksums(folder, "v0.1.0")
+            self.assertEqual((folder / "SHA256SUMS").read_text().splitlines(), [
+                f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}" for p in names])
+            with self.assertRaises(ValueError):
+                release.checksums(folder, "v0.1.0")

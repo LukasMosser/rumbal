@@ -12,16 +12,12 @@ struct Cell {
 }
 
 impl Cell {
-    fn new(model: &ConnectedBlackOil, i: usize, x: &[f64]) -> Result<Self, String> {
-        let p = x[0];
+    fn new(model: &ConnectedBlackOil, i: usize, x: &[f64; 4]) -> Result<Self, String> {
+        let [p, oil, water, gas] = *x;
         if !(model.min_pressure_pa..=model.max_pressure_pa).contains(&p) {
             return Err(format!("pressure {p} outside the solve interval"));
         }
-        let amount = Components {
-            oil: x[1],
-            water: x[2],
-            gas: x[3],
-        };
+        let amount = Components { oil, water, gas };
         amount.check("trial inventory")?;
         let mix = model.pvt.split(&model.tanks[i].rock, p, amount)?;
         let kr = model.relperm.values(mix.phase, mix.total[1], mix.total[2]);
@@ -144,8 +140,10 @@ impl Simulator<'_> {
         dt: f64,
     ) -> Result<Trial, String> {
         let m = self.model;
-        let cells = x
-            .chunks_exact(4)
+        let (states, remainder) = x.as_chunks::<4>();
+        debug_assert!(remainder.is_empty());
+        let cells = states
+            .iter()
             .enumerate()
             .map(|(i, v)| Cell::new(m, i, v))
             .collect::<Result<Vec<_>, _>>()?;

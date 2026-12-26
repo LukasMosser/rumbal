@@ -1,0 +1,54 @@
+name: Implementation task
+description: Define a focused change for a contributor or a coding agent.
+title: "[Task] "
+labels: [task, triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe one change that can be reviewed in a single pull request.
+        A maintainer can assign the task after reviewing the scope. Keep credentials and private data out of the issue.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Tanks and aquifers
+        - Wells and networks
+        - Darcy coupling
+        - CLI and Python
+        - Benchmarks and verification
+        - Documentation
+        - CI and releases
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: objective
+    attributes:
+      label: Objective
+      description: State the outcome and link the related issue or decision.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: Identify relevant files or cases, dependencies and what must stay unchanged.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: List observable outcomes a reviewer can check independently.
+      placeholder: |
+        - A regression test fails on the current revision and passes after the fix.
+        - The example still returns a valid schema version 1 report.
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: Verification
+      description: Suggest a test, fixture or manual check. Flag any dependency on a sibling Darcy checkout, a GPU or a paid service.

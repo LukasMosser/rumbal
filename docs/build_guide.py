@@ -31,6 +31,9 @@ CHAPTERS = {
     "black-oil": "Black oil and aquifers",
     "multiphase": "Multiphase production",
     "integration": "Integration and controls",
+    "CONTRIBUTING": "Contributing",
+    "automation": "Triage and Codex",
+    "releases": "Releases",
 }
 
 STYLE = """
@@ -56,14 +59,14 @@ th {color:#154453;background:#eff5f5} tr:nth-child(even) {background:#fafbfb}
 
 
 def chapter(key):
-    path = (ROOT if key == "README" else ROOT / "docs") / f"{key}.md"
+    path = (ROOT if key.isupper() else ROOT / "docs") / f"{key}.md"
 
     def link(match):
         name, _, anchor = match[1].partition("#")
         if name.startswith("https://"):
             return match[0]
         target = (path.parent / name).resolve(strict=True)
-        if target.suffix == ".md":
+        if target.suffix == ".md" and target.stem in CHAPTERS:
             href = "chapter:" + target.stem + ("-" + anchor if anchor else "")
         else:
             href = "../" + target.relative_to(ROOT).as_posix()
@@ -84,6 +87,8 @@ def main():
             nav += "<small>Rumbal · Reference</small>"
         if key == "black-oil":
             nav += "<small>Model design</small>"
+        if key == "CONTRIBUTING":
+            nav += "<small>Project operations</small>"
         nav += f'<a href="#{key}">{i+1:02} &nbsp; {name}</a>'
         body += f'<section id="{key}"><small>{i+1:02} / {name}</small>{chapter(key)}</section>'
     page = (

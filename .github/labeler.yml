@@ -1,0 +1,24 @@
+tanks:
+  - changed-files:
+      - any-glob-to-any-file: ['src/tank/**', 'src/oil.rs', 'src/gas.rs', 'bench/tank/**', 'bench/connected/**']
+production:
+  - changed-files:
+      - any-glob-to-any-file: ['src/production/**', 'src/{liquid,network,gathering,multiphase}.rs', 'bench/production/**']
+darcy:
+  - changed-files:
+      - any-glob-to-any-file: ['native/**', 'bench/native/**', 'bench/spe9/**', 'examples/darcy/**']
+interface:
+  - changed-files:
+      - any-glob-to-any-file: ['src/main.rs', 'src/lib.rs', 'python/**', 'examples/**']
+verification:
+  - changed-files:
+      - any-glob-to-any-file: ['bench/**', 'tests/**', 'native/tests/**']
+documentation:
+  - changed-files:
+      - any-glob-to-any-file: ['docs/**', '*.md']
+ci:
+  - changed-files:
+      - any-glob-to-any-file: ['.github/**', '.gitattributes']
+dependencies:
+  - changed-files:
+      - any-glob-to-any-file: ['Cargo.lock', 'native/Cargo.lock']

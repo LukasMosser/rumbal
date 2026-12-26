@@ -1,0 +1,29 @@
+name: Issue intake
+on:
+  issues:
+    types: [opened, reopened, labeled]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: intake-${{ github.event.issue.number }}
+  queue: max
+
+jobs:
+  route:
+    if: >-
+      github.event.action != 'labeled' ||
+      contains(fromJSON('["ready","in progress","needs info","triage"]'), github.event.label.name)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Apply allowlisted labels and identify missing fields
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I .github/scripts/triage.py
