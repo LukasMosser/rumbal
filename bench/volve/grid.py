@@ -291,7 +291,7 @@ def _verify(pv, expected, depths, connections):
                 completion_cells=len(cells), max_completion_depth_error_m=worst)
 
 
-def build(archive, grdecl, binary, out, download=False):
+def build(archive, grdecl, binary, out, download=False, native_pinch=False):
     raw = verified_bytes(grdecl, URL, SHA256, 70_000_000, download=download)
     data = verified_bytes(archive, reference.URL, reference.SHA256, 25_000_000, download=download)
     with ZipFile(BytesIO(data)) as z, BufferedReader(z.open("VOLVE_2016.PRT")) as lines:
@@ -307,13 +307,30 @@ def build(archive, grdecl, binary, out, download=False):
     active = _mask(out/"darcy-cells.csv", fields["PORV"])
     if before["active_cells"] != 203522 or sum(active) != 183545:
         raise ValueError(f"Unexpected number of positive and active cells {before}, {sum(active)}")
-    with deck.open("r+b") as stream:
-        stream.seek(start)
-        _field(stream, "ACTNUM", active)
-        stream.write(b"PINCH\n0.3 GAP 0.3 TOPBOT TOP /\nEND\n")
-        stream.truncate()
+    if native_pinch:
+        # Keep ACTNUM distinct from low-PV removals. Darcy now applies the
+        # cutoff, NOGAP and the full-domain K face edit itself.
+        volumes = array("d", [0.])*SIZE
+        with (out/"darcy-cells.csv").open() as stream:
+            for row in csv.DictReader(stream):
+                g = int(row["global"])
+                volumes[g] = float(row["pv"])*fields["PORV"][g]
+        with deck.open("r+b") as stream:
+            stream.seek(-4, 2)
+            if stream.read() != b"END\n":
+                raise ValueError("Unexpected end of grid deck")
+            stream.seek(-4, 2)
+            _field(stream, "PORV", volumes)
+            stream.write(b"MINPV\n50 /\nPINCH\n0.3 NOGAP /\nMAXVALUE\n TRANZ 2000 /\n/\nEND\n")
+    else:
+        with deck.open("r+b") as stream:
+            stream.seek(start)
+            _field(stream, "ACTNUM", active)
+            stream.write(b"PINCH\n0.3 GAP 0.3 TOPBOT TOP /\nEND\n")
+            stream.truncate()
     result = _run(binary, deck, out/"darcy-cells.csv", out/"darcy-connections.csv")
-    pv, depths, columns = _columns(out, regions, fields["PORV"], active)
+    factors = array("d", [1.])*SIZE if native_pinch else fields["PORV"]
+    pv, depths, columns = _columns(out, regions, factors, active)
     checks = _verify(pv, expected, depths, connections)
     links, capped = _graph(out, active, regions)
     if (links != result["connections"] or result["active_cells"] != len(depths)
@@ -322,7 +339,7 @@ def build(archive, grdecl, binary, out, download=False):
     return dict(dims=result["dims"], active_cells=len(depths), columns=columns, connections=links,
                 minpv_removed_cells=before["active_cells"]-len(depths),
                 edited_pv_rm3=fsum(pv.values()), region_pv_rm3=pv, **checks,
-                capped_tranz=capped, darcy_grid_only=result,
+                capped_tranz=capped, darcy_grid_only=result, native_pinch=native_pinch,
                 eclipse_pinch_connections=72, eclipse_nnc=29301)
 
 
@@ -333,8 +350,9 @@ def main():
     p.add_argument("--binary", type=Path, default=Path("../darcy/target/release/darcy-init"))
     p.add_argument("--output", type=Path, default=Path("target/volve/grid"))
     p.add_argument("--download", action="store_true")
+    p.add_argument("--native-pinch", action="store_true", help="Use Darcy's NOGAP, PORV and TRANZ support")
     args = p.parse_args()
-    report = build(args.archive, args.grdecl, args.binary, args.output, args.download)
+    report = build(args.archive, args.grdecl, args.binary, args.output, args.download, args.native_pinch)
     text = json.dumps(report, indent=2, allow_nan=False)
     (args.output/"summary.json").write_text(text + "\n")
     print(text)

@@ -64,6 +64,14 @@ impl Cell {
                 Some((rate_sm3_s, slope.gas)),
                 ActiveControl::GasRate,
             ),
+            Control::LiquidRate {
+                rate_sm3_s,
+                min_bhp_pa,
+            } => (
+                min_bhp_pa,
+                Some((rate_sm3_s, slope.oil + slope.water)),
+                ActiveControl::LiquidRate,
+            ),
         };
         if matches!(target, Some((0.0, _))) {
             return (Components::default(), Some(p), ActiveControl::Closed);

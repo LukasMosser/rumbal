@@ -1,5 +1,11 @@
 # Volve field study
 
+The [full-grid study](local.md) compares Darcy CPU and Apple Metal with
+OPM Flow through day 131. [Grid-based upscaling](upscale.md) and a
+[joint liquid-rate fit](joint.md) cover the full 339-interval history
+using reduced models. The [comparison method](flow_compare.md) separates
+the effects of connectivity, pressure barriers, crossflow and timestepping.
+
 Volve is a waterflood in the North Sea. How much of its pressure history can we explain with the production and injection volumes alone? We represent the reservoir by one well-mixed black-oil tank. We also estimate flowing downhole pressure on five producers. The distinction matters. A flowing gauge includes drawdown and the effect of its elevation. The field-average pressure available here comes from a simulation.
 
 The companion study [Volve in four compartments](connected.md) tests what changes when we resolve the well locations, let fluids move between groups of regions and use pressure gauge depths inferred from drilling records. It includes a static grid reconstruction and a fresh four-cell comparison with Darcy CPU. It produces a separate interactive report with maps, rates and pressure histories.

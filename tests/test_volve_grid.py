@@ -110,3 +110,26 @@ class VolveGridTests(unittest.TestCase):
             self.assertLessEqual(abs(report["field_error_rm3"]), 0.5)
             self.assertLessEqual(report["worst_region_error_rm3"], 0.5)
             self.assertLessEqual(report["max_completion_depth_error_m"], 0.05 + 1e-9)
+
+    @unittest.skipUnless(os.getenv("VOLVE_FULLGRID"), "Set VOLVE_FULLGRID for the native NOGAP grid")
+    def test_native_nogap_preserves_volumes_and_adds_seven_bridges(self):
+        import json
+        folder = Path(os.environ["VOLVE_FULLGRID"])
+        report = json.loads((folder/"summary.json").read_text())
+        self.assertTrue(report["native_pinch"])
+        self.assertEqual(report["active_cells"], 183545)
+        self.assertEqual(report["minpv_removed_cells"], 19977)
+        self.assertLessEqual(abs(report["field_error_rm3"]), .5)
+        self.assertEqual(report["connections"], 508146)
+        self.assertEqual(report["darcy_grid_only"]["vertical_bridges"], 153)
+        self.assertEqual(report["capped_tranz"], 0)
+        with (folder/"darcy-connections.csv").open() as stream:
+            direct = bridges = 0
+            for row in csv.DictReader(stream):
+                if int(row["axis"]) == 2:
+                    if int(row["b"]) - int(row["a"]) == 10800:
+                        direct += 1
+                        self.assertLessEqual(float(row["trans"]), 2000.)
+                    else:
+                        bridges += 1
+            self.assertEqual((direct, bridges), (167070, 153))

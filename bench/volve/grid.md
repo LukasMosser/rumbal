@@ -6,7 +6,24 @@ pillar and corner coordinates. We take those from the November 2013 grid
 export and compare the resulting geometry to the 2016 simulator's printed
 volumes and well depths.
 
-## Reproduce the static check
+## Native reconstruction and independent check
+
+For the history comparison, use the [native Volve build](full_deck.md)
+of Darcy and run the grid conversion with `--native-pinch`. This path
+carries edited reservoir pore volumes into PORV, retains the original
+ACTNUM and delegates MINPV, NOGAP and the adjacent TRANZ cap to Darcy.
+It excludes 19,977 previously active cells with positive pore volume below
+the 50 m³ cutoff. The low-level initializer's removal count also includes
+zero-volume cells. Its cap is already present in the exported graph.
+
+The [direct comparison with Flow](flow_compare.md) gives 153 vertical
+layer skips and 29,301 off-layer lateral links. All 508,146 pairs and
+transmissibilities agree at Flow export precision. ECLIPSE's printed
+count of 72 generated connections cannot establish pairwise equivalence
+with the historical run. The following procedure preserves the earlier
+approximation as a sensitivity case.
+
+## Reproduce the earlier static check
 
 Use a local Darcy checkout with the METRIC corner-point `darcy-init` binary.
 From the Rumbal root, run

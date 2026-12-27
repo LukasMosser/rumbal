@@ -1,6 +1,6 @@
 //! Dense reference solver. The unknowns at each node are pressure and the
 //! three *component amounts*. Phase changes do not change the unknown set.
-use super::{flow::Trial, Setting, Simulator};
+use super::{Setting, Simulator, State};
 
 fn norm(v: &[f64]) -> f64 {
     v.iter().map(|x| x.abs()).fold(0.0, f64::max)
@@ -49,7 +49,7 @@ pub(crate) fn direction(mut a: Vec<Vec<f64>>, residual: &[f64]) -> Result<Vec<f6
 }
 
 impl Simulator<'_> {
-    pub(super) fn solve(&self, dt: f64, settings: &[Setting]) -> Result<(Trial, u32), String> {
+    pub(super) fn solve(&self, dt: f64, settings: &[Setting], time: f64) -> Result<State, String> {
         let m = self.model;
         let mut x = vec![];
         let mut scale = vec![];
@@ -96,9 +96,18 @@ impl Simulator<'_> {
                 }
             }
             let delta = direction(a, &current.residual)?;
-            if error <= 3e-14 && norm(&delta) <= 2e-11 {
-                return Ok((current, iter));
-            }
+            // A pore-volume-scaled residual can be small while the first trace
+            // of oil entering a water-filled cell fails its component ledger.
+            // Audit before declaring convergence. A rejection can only be
+            // refined by another residual-decreasing update on this same step.
+            let rejection = if error <= 3e-14 && norm(&delta) <= 2e-11 {
+                match self.accept(current, iter, settings, dt, time) {
+                    Ok(state) => return Ok(state),
+                    Err(reason) => Some(reason),
+                }
+            } else {
+                None
+            };
             let mut fraction = 1.0;
             loop {
                 // Protect the phase split against negative trial amounts.
@@ -120,6 +129,9 @@ impl Simulator<'_> {
                 }
                 fraction *= 0.5;
                 if fraction < 1e-10 {
+                    if let Some(reason) = rejection {
+                        return Err(reason);
+                    }
                     return Err(format!("coupled Newton stalled at iteration {iter}, residual {error:e}, check pressure bounds and transfers"));
                 }
             }
