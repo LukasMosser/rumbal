@@ -6,6 +6,9 @@ from pathlib import Path
 
 from . import full_deck
 
+# Flow 2024.10 default for the reconstructed family-II source deck.
+TOLCRIT = Decimal("1e-6")
+
 
 def interpolate(points, x, component):
     if x < points[0][0] or x > points[-1][0]:
@@ -25,8 +28,19 @@ def pair(oil, phase, col, endpoint):
     for curve in (oil, phase):
         if curve[0][0] != 0 or curve[-1][0] != 1 or any(a[0] >= b[0] for a, b in zip(curve, curve[1:])):
             raise ValueError("Expected increasing saturations from zero to one")
-    pivot = 1 - max(p[0] for p in oil if p[col] == 0)
+
+    # Apply the mobility cutoff to original kr columns only. The union
+    # adds interpolated knots which can be positive below the cutoff.
+    def mobile(kr):
+        if kr < 0:
+            raise ValueError("Negative relative permeability")
+        return kr if kr > TOLCRIT else Decimal(0)
+
+    oil = [(p[0], mobile(p[col])) for p in oil]
+    pivot = 1 - max(s for s, kr in oil if kr == 0)
+    # The vertical scaling denominator uses the original displacing curve.
     k = interpolate(phase, pivot, 1)
+    phase = [(s, mobile(kr), pc) for s, kr, pc in phase]
     maximum = phase[-1][1]
     if not 0 < k < maximum or not 0 < endpoint < maximum:
         raise ValueError("Degenerate vertical scaling")
@@ -37,7 +51,7 @@ def pair(oil, phase, col, endpoint):
             kr = raw * endpoint / k
         else:
             kr = endpoint + (raw-k)*(maximum-endpoint)/(maximum-k)
-        yield (x, kr, interpolate(oil, 1-x, col), interpolate(phase, x, 2))
+        yield (x, kr, interpolate(oil, 1-x, 1), interpolate(phase, x, 2))
 
 
 def paired(block):
@@ -76,6 +90,8 @@ def assemble(flow, static, schedule):
     # The static grid already includes corrected EQLNUM and FIPNUM,
     # which are identical to the corrected PVTNUM here.
     props = flow.split(b'\nPROPS\n')[1].split(b'\nREGIONS\n')[0]
+    if b'TOLCRIT' in props.upper().split():
+        raise ValueError("Expected the default TOLCRIT in the Volve source")
     fluids, functions = props.split(b'\nSOF3\n')
     functions, endpoints = functions.split(b'\nSWL\n')
     functions = paired(b'SOF3\n'+functions)
@@ -87,7 +103,7 @@ def assemble(flow, static, schedule):
             raise ValueError("Expected a constant residual permeability across Volve")
     satnum = flow.split(b'\nEQLNUM\n')[1].split(b'\nEQUALS\n')[1]
     solution = flow.split(b'\nSOLUTION\n')[1].split(b'\nRPTSOL\n')[0]
-    return b'\n'.join([header, g, b'PROPS', fluids, functions, b'SWL', endpoints,
+    return b'\n'.join([header, g, b'PROPS', fluids, b'TOLCRIT\n0 /', functions, b'SWL', endpoints,
                        b'EQUALS', rest, b'REGIONS', b'COPY', b'FIPNUM PVTNUM /', b'/',
                        b'EQUALS', satnum, b'SOLUTION', solution, b'SCHEDULE', schedule])
 

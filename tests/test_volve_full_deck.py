@@ -68,6 +68,19 @@ class VolveDeckTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'scaling'):
             list(dynamic.pair(oil, phase, 1, D(1)))
 
+    def test_relative_permeability_cutoff_precedes_merging_and_scaling(self):
+        # At Sw=.7 the oil curve gets a new knot, whose interpolated
+        # permeability is below the source cutoff but still positive.
+        oil = [(D(0), D(0)), (D('.2'), D('1e-6')),
+               (D('.5'), D('1.5e-6')), (D(1), D(1))]
+        phase = [(D(0), D(0), D(1)), (D('.2'), D('1e-7'), D('5e-7')),
+                 (D('.7'), D('.4'), D(0)), (D(1), D(1), D(0))]
+        by_sw = {s: (krw, kro, pc) for s, krw, kro, pc in
+                 dynamic.pair(oil, phase, 1, D('.6'))}
+        self.assertEqual(by_sw[D('.2')][0::2], (D(0), D('5e-7')))
+        self.assertEqual(by_sw[D('.7')][1], D('5e-7'))
+        self.assertEqual(by_sw[D('.8')], (D('.6'), D(0), D(0)))
+
     def test_dated_controls_and_efficiency_without_repeating_wpimult(self):
         source = b"""WELSPECS
 'P-1' FIELD 1 1 /
@@ -175,6 +188,14 @@ END
             self.assertIn(b'\nPVDG\n', darcy)
             self.assertNotIn(b'\nPVTG\n', darcy)
             self.assertIn(b'\nSOWCR\n', darcy)
+            self.assertIn(b'\nTOLCRIT\n0 /\n', darcy)
+            for name, sat, kr in [(b'SWOF', b'0.798025', b'0.6'),
+                                  (b'SGOF', b'0.824', b'0.7')]:
+                tables = darcy.split(b'\n'+name+b'\n', 1)[1].split(b'/', 2)[:2]
+                for table in tables:
+                    rows = [r.split() for r in table.splitlines() if r.strip()]
+                    first = next(r for r in rows if float(r[2]) == 0)
+                    self.assertEqual(first[:3], [sat, kr, b'0.0'])
             self.assertIn(b'\nSWOF\n', darcy)
             self.assertIn(b'\nSGOF\n', darcy)
             self.assertIn(b'\nTHPRES\n', darcy)

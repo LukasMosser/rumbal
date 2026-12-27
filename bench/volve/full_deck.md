@@ -12,7 +12,7 @@ between consecutive reports.
 
 Run these commands from the Rumbal root. _DARCY_ must point to the Volve
 build of Darcy with native NOGAP, edited PORV, TRANZ, PVDG, horizontal
-EQUIL, THPRES and COMPORD support. The standalone Rumbal binary does not
+EQUIL, THPRES, COMPORD and METRIC TOLCRIT support. The standalone Rumbal binary does not
 read this input.
 
 ~~~sh
@@ -86,7 +86,23 @@ pressure and saturation over these samples and evaluates Rs at cell centre,
 limited by the local saturated value. The original ECLIPSE subdivision
 geometry differs. Agreement with its inventories is consequently approximate.
 
-For Darcy we merge SOF3 with SWFN and SGFN. On the unscaled curves the
+For Darcy we merge SOF3 with SWFN and SGFN. First apply Flow 2024.10's
+default TOLCRIT of 1e−6 to the relative permeability columns at the
+original knots. Treat values at or below that limit as zero. Keep the
+saturation and capillary pressure columns intact. For this source the last
+immobile oil saturations in SOF3 are 0.201975 against water and 0.176
+against gas. The corresponding unscaled water and gas coordinates are
+0.798025 and 0.824. These control both endpoint mapping and the vertical
+scaling below. The previous converter used 0.824 and 0.85.
+
+The merged Darcy input declares `TOLCRIT 0 /`. At Sw = 0.791, for example,
+the merged curve contains an interpolated oil permeability near 4.66e−7.
+Applying the cutoff again would move the endpoint to this synthetic knot.
+Regenerate earlier converted decks from the original tables. Setting the
+keyword on a previously merged deck cannot recover the source knots.
+The converter expects the original Volve deck with default TOLCRIT.
+
+On the unscaled curves the
 connate water saturation is zero. Each paired curve uses the union of the
 original water or gas knots and the reflected oil knots 1 − So. Linear
 interpolation therefore preserves the breakpoints. The capillary pressure
