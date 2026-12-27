@@ -6,3 +6,6 @@ __pycache__/
 
 /native/target/
 /native/vendor/darcy/target/
+
+# Local reports, field inputs, snapshots and recovery archives
+/output/

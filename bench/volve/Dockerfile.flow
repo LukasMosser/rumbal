@@ -1,0 +1,4 @@
+FROM debian:trixie-slim
+RUN apt-get update && apt-get install -y --no-install-recommends libopm-simulators-bin && rm -rf /var/lib/apt/lists/*
+ENV OMP_NUM_THREADS=3 OPENBLAS_NUM_THREADS=1
+ENTRYPOINT ["flow"]

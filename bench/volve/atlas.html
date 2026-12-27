@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Volve • Compartment and well history</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#122f39;--faint:#526972;--line:#cad7d5;--teal:#00786d;--gold:#b35424;--blue:#4654ac;--paper:#fffef9}
+body{background:var(--paper);color:var(--ink);margin:0;font:16px/1.48 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1240px;margin:auto;padding:0 clamp(18px,4vw,48px)}
+section,header,footer{padding:26px 0;border-top:1px solid var(--line)}
+header{border:0;padding-bottom:17px}
+nav,.tools,.row,.legend,.read{display:flex;align-items:center;gap:10px 20px;justify-content:space-between;flex-wrap:wrap}
+nav{font-size:14px;border-bottom:2px solid var(--ink);padding-bottom:13px}
+nav strong,.cap{font-size:12px;letter-spacing:.13em;font-weight:700;text-transform:uppercase}
+.cap{color:var(--teal);margin-bottom:6px}
+a{color:var(--teal);text-underline-offset:3px}
+nav a:first-of-type{margin-left:auto}
+h1,h2,h3{margin:0;line-height:1.12;font-weight:normal;font-family:Georgia,serif;letter-spacing:-.025em}
+h1{font-size:clamp(37px,5vw,56px);margin:17px 0 9px}
+h2{font-size:clamp(30px,4vw,38px);margin-bottom:9px}
+h3{font:600 17px system-ui,sans-serif;letter-spacing:0}
+p{max-width:86ch;margin:9px 0;color:#39525a}
+small,footer{display:block;color:var(--faint);font-size:14px;line-height:1.5}
+select,button{padding:7px 10px;background:white;color:var(--ink);border:1px solid #95aba9;border-radius:5px;font:inherit;max-width:100%}
+button{cursor:pointer;color:var(--teal)}
+.tools{justify-content:flex-start;margin:0 0 20px;font-size:15px}
+label{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.split{display:grid;grid-template-columns:1fr 1.18fr;gap:26px;align-items:start}
+.stat{font:32px/1.1 Georgia,serif;display:block;margin:5px 0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,48%),1fr));gap:15px 6px;margin:18px 0}
+.tiles>div{border-left:3px solid var(--c,var(--teal));padding:0 10px}
+.legend{font-size:13px;gap:5px 13px;justify-content:flex-start;margin:8px 0 10px}
+.legend span:before{content:"";display:inline-block;vertical-align:middle;width:15px;height:3px;background:var(--c);margin-right:6px}
+.legend.area span:before{width:10px;height:10px}
+svg{display:block;width:100%;overflow:visible;font:12px system-ui,sans-serif;fill:var(--faint)}
+.plot svg{cursor:crosshair;touch-action:pan-y}
+.read{background:#ecf3ef;padding:10px 14px;color:var(--ink);font-size:14px;gap:10px;margin:10px 0}
+.read b{color:var(--teal)}
+input{flex:1;min-width:100px;accent-color:var(--teal)}
+#map{margin:0 auto 4px;max-width:555px}
+.note{background:#f6edd6;padding:0 4px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{text-align:right;border-bottom:1px solid var(--line);padding:10px 5px}
+th{font-size:14px}
+td:first-child,th:first-child{text-align:left}
+.well-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin:18px 0}
+.source{font-size:13px;letter-spacing:.02em}
+#panel{padding-bottom:18px}
+#comparison,#hydraulic{background:var(--paper)}
+.sw-grid{margin-top:20px}
+#detail{font-size:14px}
+@media(max-width:840px){.split,.well-grid{grid-template-columns:1fr}nav a:first-of-type{margin-left:0}.tools{align-items:start}.stat{font-size:27px}.split{gap:18px}td,th{font-size:13px;padding:8px 3px}.read{gap:6px 12px}}
+@media print{select,input,nav a{display:none}.split,.well-grid{break-inside:avoid}section{break-before:auto}}
+</style>
+<main>
+<div id="comparison">
+<header>
+<nav><strong>Rumbal &nbsp; / &nbsp; North Sea &nbsp; · &nbsp; 2008–2016</strong><a href="#reservoir">Reservoir</a><a href="#rates">Rates</a><a href="#hydraulic">Well tests</a><a href="#numerics">Solver checks</a></nav>
+<h1>Volve in four compartments</h1>
+<p>We use the production history to calculate pressure in three producing compartments and a water-bearing volume. How closely do they reproduce the archived ECLIPSE simulation?</p>
+</header>
+<section id="reservoir">
+<div class="tools">
+<label>View <select id="zone"><option value="field">Field average</option><option value="F12">F-12 compartment</option><option value="F14">F-14 compartment</option><option value="NW">Northwest</option><option value="Water">Water support</option></select></label>
+<label>Controls <select id="scenario"><option value="matched">ECLIPSE net transfers</option><option value="raw">Recorded volumes</option><option value="adjusted">With injection factors</option></select></label>
+<label>Map <select id="layer"><option value="groups">Compartments</option><option value="regions">11 reporting regions</option></select></label>
+</div>
+<div class="split">
+<div>
+<h3 id="mapTitle">Well completions and reporting regions</h3>
+<div class="legend area" id="key"></div>
+<div id="map"></div>
+<small id="mapNote"></small>
+</div>
+<div>
+<h3>Average pressure · bar absolute</h3>
+<div class="legend" id="pkey"></div>
+<div id="pressure" class="plot"></div>
+<div class="read"><strong id="stamp"></strong><input type="range" id="date" min="0" aria-label="Report date"><span id="values"></span></div>
+<small id="explain"></small>
+</div></div>
+<div id="stats" class="tiles"></div>
+<small id="finding"></small>
+</section>
+</div>
+<section id="panel">
+<div class="cap">02 &nbsp; / &nbsp; Fluid movement</div>
+<div class="row"><h2 id="sName">Compartment saturation</h2><select id="comp" aria-label="Saturation and exchange compartment"><option value="F12">F-12</option><option value="F14">F-14</option><option value="NW">Northwest</option><option value="Water">Water support</option></select></div>
+<div class="legend" id="swKey"></div>
+<div class="well-grid">
+<div><h3>Water saturation · % of pore volume</h3><div id="sw" class="plot"></div></div>
+<div><h3>Net water sent to neighbours · million Sm³</h3><div id="transfer" class="plot"></div></div>
+</div>
+<p id="detail"></p>
+<p><button id="reversal">Inspect 8 Aug 2010</button> &nbsp; F-12 received water in our matched model while ECLIPSE showed a cumulative export. By 2016 the two cumulative totals were close.</p>
+<small>Positive exchange means net water left the compartment. Negative values indicate receipt from other compartments. We sum the reported inter-region exchanges, so internal transfers cancel within each group. The sensitivity controls also change the external water balance.</small>
+</section>
+<section id="rates">
+<div class="cap">03 &nbsp; / &nbsp; Field controls</div>
+<h2>How much water stayed in the reservoir?</h2>
+<p>We subtract water produced from water injected. The workbook and simulated well totals differ by about 611,000 Sm³ at the end of the run. Applying the historical injection factors reduces this gap.</p>
+<div class="well-grid">
+<div><h3>Allocated volumes · thousand Sm³ per day</h3>
+<div id="rateKey" class="legend"></div><div class="plot" id="ratesPlot"></div></div>
+<div><h3>Excess net water vs ECLIPSE · million Sm³</h3>
+<div id="netKey" class="legend"></div><div class="plot" id="netPlot"></div></div>
+</div>
+<div class="read"><strong id="rateStamp"></strong><input type="range" id="rateDay" min="0" aria-label="Rate interval"><span id="rateValues"></span></div>
+<small id="rateNote"></small>
+</section>
+<section id="hydraulic">
+<div class="cap">04 &nbsp; / &nbsp; Gauge observations</div>
+<h2>What did the well tests tell us?</h2>
+<p>For each March 2009 test, we fit pressure against rate using the lowest and highest steps. We then test that line at 3,000 Sm³/d. The log does not specify the rate phase.</p>
+<div class="well-grid" id="steps"></div>
+<div class="row"><h3>Held-out flowing pressure · bar</h3><select id="producer" aria-label="Well for pressure traverse"><option>15/9-F-12</option><option>15/9-F-14</option></select></div>
+<div class="legend" id="wellKey"></div>
+<div id="gauge" class="plot"></div>
+<div class="read"><strong id="testDay"></strong><input type="range" id="stepDay" min="0" aria-label="Gauge observation date"><span id="wellValues"></span></div>
+<div id="wellStats" class="tiles"></div>
+<small id="wellNote"></small>
+</section>
+<section id="numerics">
+<div class="cap">05 &nbsp; / &nbsp; Numerical verification</div>
+<h2>Same four cells, two solvers</h2>
+<p>Each run has 339 accepted intervals. The maximum discrepancies below compare Rumbal with Darcy CPU over every cell and report. The pressure plot above compares the model with a different, spatially resolved simulation.</p>
+<table><thead><tr><th>Controls</th><th>Pressure<br>Pa</th><th>Saturation<br>fraction</th><th>Relative<br>balance</th></tr></thead><tbody id="check"></tbody></table>
+<p id="static"></p>
+<small>The pressure fits use data through 2012. Later rates remain inputs. All cases share one set of fluid properties, one pressure per compartment and a fixed reference depth. This is an exploratory replay.</small>
+</section>
+<footer>
+<strong>Sources and scope</strong>
+<p>Adapted from the <a href="https://www.equinor.com/energy/volve-data-sharing">Volve field data</a> released by Equinor, ExxonMobil Exploration &amp; Production Norway AS, Bayerngas Norge AS and NPD.
+<a href="https://cdn.equinor.com/files/h61q9gi9/global/de6532f6134b9a953f6c41bac47a0c055a3712d3.pdf">Equinor data licence</a> ·
+<a href="https://zenodo.org/records/2586209">2016 simulation report</a> ·
+<a href="https://huggingface.co/datasets/bengsoon/volve_daily_drilling_report">Daily drilling reports</a>.
+<span id="credit"></span></p></footer>
+</main>
+<script>
+const data=__PAYLOAD__;
+const el = id => document.getElementById(id);
+const ink="#152f3e", gold="#b24d21", green="#007a6a", blue="#415aba";
+const cols={F12:"#4db69c",F14:"#df9163",NW:"#aaa0d9",Water:"#9bbfd4"};
+const labels={F12:"F-12",F14:"F-14",NW:"Northwest",Water:"Water support",field:"Field"};
+const fips=["","#75c7ab","#ecac86","#22957d","#d67744","#aecde1","#9479c5","#769fbe","#28ae9a","#84b4ca","#c4a4df","#b7ded0"];
+const fixed=(x,n=2)=>x.toFixed(n);
+const signed=x=>(x>0?"+":"")+fixed(x);
+const key=(name,c)=>`<span style="--c:${c}">${name}</span>`;
+const tile=(name,value,c)=>`<div style="--c:${c}"><small>${name}</small><span class="stat">${value}</span></div>`;
+const svg=(w,h,label,content)=>`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}">${content}</svg>`;
+const path=(d,c,width=1.8,extra="")=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round" ${extra}/>`;
+const line=(x,y,a,b,c="#d5dfdd",weight=1)=>path(`M${x} ${y} L${a} ${b}`,c,weight);
+const text=(x,y,str,anchor="middle",props="")=>`<text x="${x}" y="${y}" text-anchor="${anchor}" ${props}>${str}</text>`;
+const dot=(x,y,c,r=4)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="white" stroke-width="1.5"/>`;
+const groups = Object.fromEntries(Object.entries(data.study.groups).flatMap(([k,ns])=>ns.map(n=>[n,k])));
+const grid=data.grid, refName="ECLIPSE";
+if(grid.surface){
+ el("layer").add(new Option("Top active depth","depth"));
+ el("credit").innerHTML='The depth map adapts grid geometry from <a href="https://github.com/dabiged/Volve2OPM">Volve2OPM</a> by dabiged under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>.';
+}
+function map(){
+ const view=el("layer").value, region=el("zone").value;
+ const depth=view==="depth", fip=view==="regions";
+ el("mapTitle").textContent=depth?"First active cell depth and well completions":"Well completions and reporting regions";
+ const dep=new Map((grid.surface||[]).map(([i,j,d])=>[i+108*j,d]));
+ const range=[Math.min(...dep.values()),Math.max(...dep.values())];
+ const palette=["#f1ce82","#e5b96b","#cbc084","#a2c299","#7db9a5","#56a3a1","#398799","#336987","#2c4f76","#203755"];
+ const color=d=>palette[Math.min(palette.length-1,Math.floor((d-range[0])/(range[1]-range[0])*palette.length))];
+ el("key").innerHTML=depth? `${fixed(range[0],0)} m <span style="height:11px;width:150px;background:linear-gradient(90deg,${palette.join(",")})"></span> ${fixed(range[1],0)} m`:
+ fip? fips.slice(1).map((c,i)=>key(i+1,c)).join("") : Object.entries(cols).map(([k,c])=>key(labels[k],c)).join("");
+ const x=i=>28+(i-12)*5.4,y=j=>16+(j-17)*5.45;
+ let s="", cells={};
+ grid.map.forEach((row,r)=>row.forEach((n,b)=>{
+  const i=b+1,j=r+1, d=dep.get(i+108*j);
+  if(!n || depth&&!d)return;
+  const c=depth?color(d):region!=="field"&&groups[n]!==region?"#e4e8e5":fip?fips[n]:cols[groups[n]];
+  cells[c]=(cells[c]||"")+`M${(x(i)-2.74).toFixed(1)} ${(y(j)-2.79).toFixed(1)}h5.6v5.6h-5.6z`;
+ }));
+ Object.entries(cells).forEach(([c,d])=>s+=`<path fill="${c}" d="${d}"/>`);
+ for(let i=20;i<105;i+=20)s+=text(x(i),12,i);
+ for(let j=20;j<80;j+=10)s+=text(14,y(j)+4,j);
+ const labelsAt={"I-F-4":[81,22],"I-F-5":[94,43],"P-F-12":[46,34],"P-F-11B":[89,32],"P-F-14":[55,44],"P-F-1C":[48,59],"P-F-15D":[76,60]};
+ // Show the last multiplier assigned to each positive I or J face in the top layer.
+ const topFaces=new Map();
+ for(const b of grid.barriers)if(b.k1===1){
+  for(let i=b.i1;i<=b.i2;i++)for(let j=b.j1;j<=b.j2;j++){
+   const end="L"+x(i+.5)+" "+y(j+.5);
+   const start=b.axis==="Y"?[i-.5,j+.5]:[i+.5,j-.5];
+   topFaces.set("M"+x(start[0])+" "+y(start[1])+end,b.factor);
+  }
+ }
+ topFaces.forEach((factor,d)=>{
+  if(factor<1)s+=path(d,"#8c334c",1.3,'stroke-dasharray="2 2"');
+ });
+ for(const [name,[i,j]] of Object.entries(labelsAt)){
+  const pts=grid.wells[name].path;
+  const [a,b]=pts.at(-1), label=name==="I-F-5"?"F-5":name.slice(2);
+  const tx=x(i),ty=y(j);
+  const trace=pts.map(([i,j],n)=>(n?"L":"M")+x(i)+" "+y(j)).join("");
+  const [c,d]=i<pts[0][0]?pts[0]:[a,b];
+  s+=line(x(c),y(d),tx,ty,ink,1)+path(trace,"white",5)+path(trace,ink,2.5)+dot(x(a),y(b),ink,3.8);
+  s+=`<rect x="${tx-23}" y="${ty-10}" width="46" height="20" rx="3" fill="#fffef9" opacity=".95"/>`;
+  s+=text(tx,ty+4.8,label,"middle",'fill="'+ink+'" font-size="14" font-weight="600"');
+ }
+ el("map").innerHTML=svg(535,350,"Volve well traces in I and J grid indices",s);
+ el("mapNote").textContent=(depth?"Depth to the first active cell centre. ":"Dominant region per positive-porosity column before the pore-volume cutoff. ")+"I increases right and J down. Black traces show completion columns. Dashes mark top-layer restrictions. F-5 changed service.";
+}
+// Draw against elapsed calendar time, including the short final report intervals.
+const markers={};
+const xDate=d=>Date.parse(d+"T00:00:00Z");
+const tick=(t,span)=>Math.abs(t)<1e-10?"0":String(+fixed(t,span<.02?4:span<1?3:span<9?1:0));
+function plot(id,dates,series,cursor,height,shade=false){
+ const box=el(id), w=Math.max(285,box.clientWidth), h=height;
+ const l=43,r=w-14,top=22,b=h-28, times=dates.map(xDate),t0=times[0],t1=times.at(-1);
+ const nums=series.flatMap(o=>o.arr).filter(Number.isFinite);
+ let lo=Math.min(...nums),hi=Math.max(...nums);
+ const delta=Math.max(.00001,hi-lo), scale=10**Math.floor(Math.log10(delta/5));
+ const inc=scale*[1,2,2.5,5,10].find(i=>i*scale>=delta/5);
+ lo=Math.floor(lo/inc)*inc;hi=Math.ceil(hi/inc)*inc;
+ if(lo===hi)hi+=inc;
+ const x=t=>l+(r-l)*(t-t0)/(t1-t0),y=v=>b-(b-top)*(v-lo)/(hi-lo);
+ const xAt=i=>x(times[i]);
+ let s="";
+ if(shade){
+  const cutoff=x(xDate(data.study.cutoff));
+  s+=`<rect x="${cutoff}" y="${top}" width="${r-cutoff}" height="${b-top}" fill="#eaf1ee"/>`;
+  s+=text((l+cutoff)/2,14,"Fit period")+text((cutoff+r)/2,14,"Later period");
+ }
+ for(let v=lo;v<=hi+inc*1e-6;v+=inc){
+  s+=line(l,y(v),r,y(v))+text(l-7,y(v)+4,tick(v,inc),"end");
+ }
+ const short=t1-t0<900*86400000;
+ const dt=short?(t1-t0<370*86400000?2:4):12;
+ let prev=-100;
+ for(let i=0;i<200;i+=dt){
+  const t=Date.UTC(+dates[0].slice(0,4)+(dates[0]==="2007-12-31"?1:0),i,1);
+  if(t>t1)break;
+  const px=x(t); if(t<t0||px-prev<(short?54:39))continue;
+  const date=new Date(t);
+  const label=short?date.toLocaleDateString("en-GB",{timeZone:"UTC",month:"short",year:"numeric"}):date.getUTCFullYear();
+  s+=text(Math.min(px,r-(short?11:1)),h-8,label);
+  prev=px;
+ }
+ for(const {arr,c,dash,points} of series){
+  let d="";
+  arr.forEach((v,i)=>{
+   if(!Number.isFinite(v))return;
+   const gap=!i||!Number.isFinite(arr[i-1])||(short&&times[i]-times[i-1]>3*86400000);
+   d+=(gap?"M":"L")+fixed(xAt(i),2)+" "+fixed(y(v),2);
+   if(points||gap&&short)s+=dot(xAt(i),y(v),c,1.9);
+  });
+  s+=path(d,c,points?1.35:1.9,dash?'stroke-dasharray="5 4"':"");
+ }
+ box.innerHTML=svg(w,h,box.parentElement.querySelector("h3")?.textContent||"Flowing pressure",
+   s+`<g id="${id}Cursor"></g>`);
+ markers[id]=i=>{
+  el(id+"Cursor").innerHTML=line(xAt(i),top,xAt(i),b,"#78908b")+
+   series.map(({arr,c})=>Number.isFinite(arr[i])?dot(xAt(i),y(arr[i]),c):"").join("");
+ };
+ box.onpointermove=box.onpointerdown=e=>{
+  if(e.type==="pointermove"&&e.pointerType!=="mouse")return;
+  const px=(e.clientX-box.getBoundingClientRect().left)*w/box.clientWidth;
+  let best=0;
+  for(let i=1;i<dates.length;i++)if(Math.abs(xAt(i)-px)<Math.abs(xAt(best)-px))best=i;
+  cursor.value=best;cursor.oninput();
+ };
+}
+const dateInput=el("date"), dayInput=el("stepDay");
+dateInput.max=data.dates.length-1;dateInput.value=dateInput.max;
+const curve=name=>data.curves[el("scenario").value][name];
+const single=()=>el("zone").value==="field"&&el("scenario").value==="matched";
+function readDate(){
+ const i=+dateInput.value, [a,b,c]=curve(el("zone").value)[i];
+ el("stamp").textContent=data.dates[i];
+ el("values").innerHTML=`ECLIPSE ${fixed(a)} · <b>Four tanks ${fixed(b)}</b> · Δ ${signed(b-a)} bar`;
+ const comp=el("comp").value, [,,sw0,sw1,v0,v1]=curve(comp)[i];
+ el("detail").textContent=`${labels[comp]} on ${data.dates[i]} · ECLIPSE water saturation ${fixed(sw0*100)}%, four tanks ${fixed(sw1*100)}%. Cumulative net export was ${signed(v0/1e6)} and ${signed(v1/1e6)} million Sm³, respectively.`;
+ el("rateDay").value=i;el("rateStamp").textContent=data.dates[i];
+ const vol=n=>Math.round(n).toLocaleString("en-US");
+ el("rateValues").textContent=i?"Oil "+vol(data.rates[i][0])+" · Gas "+vol(data.rates[i][3])+" · Water produced "+vol(data.rates[i][1])+" · Water injected "+vol(data.rates[i][2])+" Sm³/d":"Initial state";
+ el("rateNote").textContent="Rates average the preceding interval. Cumulative net injection minus the simulated value is "+vol(data.net[i][0])+" Sm³ from the workbook and "+vol(data.net[i][1])+" Sm³ with injection factors. The factors are a sensitivity test.";
+ for(const name of ["pressure","sw","transfer","ratesPlot","netPlot"])markers[name](i);
+}
+dateInput.oninput=readDate;
+el("rateDay").max=dateInput.max;
+el("rateDay").oninput=()=>{dateInput.value=el("rateDay").value;readDate()};
+el("reversal").onclick=()=>{
+ el("scenario").value="matched";el("zone").value="F12";
+ dateInput.value=data.dates.indexOf("2010-08-08");el("zone").onchange();
+};
+function flows(){
+ el("rateKey").innerHTML=key("Oil",ink)+key("Water produced",green)+key("Water injected",blue);
+ el("netKey").innerHTML=key("Workbook",gold)+key("With injection factors",green);
+ plot("ratesPlot",data.dates,[ink,green,blue].map((c,i)=>({c,arr:data.rates.map(a=>a[i]===null?null:a[i]/1000)})),el("rateDay"),230);
+ plot("netPlot",data.dates,[gold,green].map((c,i)=>({c,arr:data.net.map(a=>a[i]/1e6)})),el("rateDay"),230);
+}
+function comparison(){
+ const k=el("zone").value, sc=el("scenario").value;
+ const score=data.study.scenarios[sc], all=score.all[k],late=score.late[k];
+ const styles=[key(refName,ink),key("Four tanks",green)];
+ let series=[{arr:curve(k).map(a=>a[0]),c:ink},{arr:curve(k).map(a=>a[1]),c:green}];
+ if(single()){
+  series.splice(1,0,{arr:curve(k).map(a=>a[2]),c:gold,dash:true});
+  styles.push(key("One tank",gold));
+ }
+ el("pkey").innerHTML=styles.join("");
+ plot("pressure",data.dates,series,dateInput,291,true);
+ el("explain").textContent=(k==="field"?"Each simulation weights pressure by its current hydrocarbon pore volume. ":"The model adds the simulated change at 3,060 m to the initial regional mean. ")+
+   "The reference is a simulation. Reported rates remain inputs after 2012.";
+ const mae=v=>fixed(v.mae_bar)+" bar";
+ el("stats").innerHTML=tile("Four tanks · mean absolute error",mae(all),green)+
+    (single()?tile("One tank · mean absolute error",mae(data.study.one_tank.all),gold):tile("Mean signed error",signed(all.bias_bar)+" bar",blue))+
+    tile("2013–16 · mean absolute error",mae(late),ink)+tile("Largest error · "+all.worst_date,signed(all.worst_bar)+" bar",ink);
+ el("finding").textContent=(single()?
+ "The four tanks resolve local fluid exchange, but the single tank tracks field pressure more closely. ":
+ sc==="matched"?"Net component withdrawals are matched by region. ":
+ sc==="adjusted"?"Water injection includes the schedule’s historical efficiency factors. These factors are a sensitivity test. ":
+ "These controls use the daily allocations as reported, with no correction to injected water. ")+
+ `The four-tank model averages ${signed(late.bias_bar)} bar relative to ECLIPSE across the ${late.n} later reports.`;
+ const seq=curve(el("comp").value);
+ el("swKey").innerHTML=key(refName,ink)+key("Four tanks",green);
+ for(const [id,col,m] of [["sw",2,100],["transfer",4,1e-6]]){
+  plot(id,data.dates,[ink,green].map((c,i)=>({c,arr:seq.map(a=>m*a[col+i])})),dateInput,213,true);
+ }
+ readDate();
+}
+el("zone").onchange=()=>{
+ if(el("zone").value!=="field")el("comp").value=el("zone").value;
+ map();comparison();
+};
+el("scenario").onchange=el("comp").onchange=comparison;
+el("layer").onchange=map;
+function rateSteps(){
+ el("steps").innerHTML=Object.entries(data.wells.tests).map(([name,test])=>{
+  const pts=test.rate_test.points, [a,m,b]=pts;
+  const hi=5*Math.ceil((a.pressure_bar+1)/5), lo=5*Math.floor((b.pressure_bar-1)/5);
+  const width=Math.max(280,(el("steps").clientWidth-(innerWidth<=840?0:28))/(innerWidth<=840?1:2));
+  const x=q=>42+(width-62)*(q-1200)/3600,y=p=>160-145*(p-lo)/(hi-lo);
+  let s="";
+  for(let t=lo;t<=hi;t+=5)s+=line(41,y(t),width-14,y(t))+text(32,y(t)+4,t,"end");
+  for(const pt of pts)s+=text(x(pt.rate_sm3_day),181,pt.rate_sm3_day);
+  s+=text(width/2,203,"Reported rate (Sm³/d)");
+  s+=line(x(a.rate_sm3_day),y(a.pressure_bar),x(b.rate_sm3_day),y(b.pressure_bar),green,2.4);
+  s+=dot(x(3000),y(m.predicted_bar),green,6);
+  for(const p of pts)s+=dot(x(p.rate_sm3_day),y(p.pressure_bar),p.holdout?gold:ink,p.holdout?4.8:4.2);
+  const d=test.rate_test.middle_error_bar;
+  return `<div><h3>${name.slice(5)} · gauge pressure (bar)</h3>${svg(width,211,name+" rate test",s)}
+   <small>At 3,000 Sm³/d the gauge read <strong style="color:${gold}">${fixed(m.pressure_bar,1)} bar</strong>. The line through the endpoints gives <strong style="color:${green}">${fixed(m.predicted_bar)} bar</strong> (${signed(d)} bar).</small></div>`;
+ }).join("");
+}
+function selectedWell(){return data.wells.tests[el("producer").value]}
+function readWell(){
+ const i=+dayInput.value, [date,observed,old,newer]=selectedWell().daily[i];
+ const pressure=v=>v===null?"unavailable":fixed(v);
+ el("testDay").textContent=date;
+ el("wellValues").innerHTML=`Gauge ${pressure(observed)} · Original ${pressure(old)} · <b>Survey ${pressure(newer)}</b> bar`;
+ markers.gauge(i);
+}
+function gauges(reset=true){
+ const t=selectedWell(), geo=t.geometry;
+ const dates=t.daily.map(a=>a[0]);
+ dayInput.max=dates.length-1;
+ if(reset)dayInput.value=dayInput.max;
+ dayInput.oninput=readWell;
+ el("wellKey").innerHTML=key("Gauge",ink)+key("Original geometry",gold)+key("Survey and gauge depth",green);
+ plot("gauge",dates,[ink,gold,green].map((c,i)=>({c,arr:t.daily.map(a=>a[1+i]),dash:i===1,points:i===0})),dayInput,226);
+ el("wellStats").innerHTML=tile("Original mean absolute error",fixed(t.baseline.mae_bar)+" bar",gold)+
+  tile("Survey mean absolute error",fixed(t.survey.mae_bar)+" bar",green)+
+  tile("Paired days",t.survey.n,ink)+tile("Vertical rise",fixed(geo.rise_m,1)+" m",ink);
+ el("wellNote").textContent=`The pressure traverse uses observed wellhead pressure and onstream rates in ${fixed(geo.length_m,1)} m of equivalent pipe. We assume a 157.07 mm bore and a surface port 20 m below the rig datum. Each well uses its own later observations. The original and revised traverses both failed on one earlier F-12 day.`;
+ readWell();
+}
+el("producer").onchange=()=>gauges();
+function verify(){
+ el("check").innerHTML=[["matched","ECLIPSE"],["adjusted","With factors"],["raw","Workbook"]].map(([k,label])=>{
+  const v=data.study.scenarios[k].darcy.maxima;
+  return `<tr><td>${label}</td>${[v.pressure_pa,v.saturation,v.relative_balance].map(x=>"<td>"+x.toExponential(2)+"</td>").join("")}</tr>`;
+ }).join("");
+ const g=grid.static;
+ if(g)el("static").textContent=`In a separate static check, Darcy recovered ${g.active_cells.toLocaleString("en-US")} active cells with ${g.connections.toLocaleString("en-US")} connections. Pore volume agrees within ${fixed(g.field_error_rm3,2)} m³. Darcy connected ${g.darcy_grid_only.vertical_bridges} vertical gaps where the original report lists ${g.eclipse_pinch_connections} pinch-out connections. The full grid has no dynamic replay here.`;
+}
+map();flows();comparison();rateSteps();gauges();verify();
+let timer;
+window.addEventListener("resize",()=>{
+ clearTimeout(timer);timer=setTimeout(()=>{flows();comparison();rateSteps();gauges(false)},90);
+});
+</script>
+</html>

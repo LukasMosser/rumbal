@@ -293,8 +293,7 @@ impl Simulator<'_> {
         if !time.is_finite() || time <= self.state.time_s {
             return Err("cannot advance time".into());
         }
-        let (trial, iterations) = self.solve(dt, &settings)?;
-        self.state = self.accept(trial, iterations, &settings, dt, time)?;
+        self.state = self.solve(dt, &settings, time)?;
         Ok(&self.state)
     }
 }

@@ -14,9 +14,22 @@ pub struct Producer {
 #[derive(Debug, Clone, Copy, Deserialize, Serialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Control {
-    Bhp { pressure_pa: f64 },
-    OilRate { rate_sm3_s: f64, min_bhp_pa: f64 },
-    GasRate { rate_sm3_s: f64, min_bhp_pa: f64 },
+    Bhp {
+        pressure_pa: f64,
+    },
+    OilRate {
+        rate_sm3_s: f64,
+        min_bhp_pa: f64,
+    },
+    GasRate {
+        rate_sm3_s: f64,
+        min_bhp_pa: f64,
+    },
+    /// Combined standard oil and water component rate.
+    LiquidRate {
+        rate_sm3_s: f64,
+        min_bhp_pa: f64,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -27,6 +40,7 @@ pub enum ActiveControl {
     Bhp,
     OilRate,
     GasRate,
+    LiquidRate,
     BhpLimit,
     Closed,
 }
@@ -41,6 +55,10 @@ impl Producer {
                 min_bhp_pa,
             }
             | Control::GasRate {
+                rate_sm3_s,
+                min_bhp_pa,
+            }
+            | Control::LiquidRate {
                 rate_sm3_s,
                 min_bhp_pa,
             } => {
@@ -203,6 +221,10 @@ impl Mixture {
                 rate_sm3_s,
                 min_bhp_pa,
             } => (min_bhp_pa, Some(rate_sm3_s), ActiveControl::GasRate),
+            Control::LiquidRate {
+                rate_sm3_s,
+                min_bhp_pa,
+            } => (min_bhp_pa, Some(rate_sm3_s), ActiveControl::LiquidRate),
         };
         if target == Some(0.0) {
             return Ok(flow(0.0, ActiveControl::Closed));
@@ -229,12 +251,11 @@ impl Mixture {
         let Some(target) = target else {
             return Ok(limit);
         };
-        let rate = |f: &Flow| {
-            if control == ActiveControl::OilRate {
-                f.rate.oil
-            } else {
-                f.rate.gas
-            }
+        let rate = |f: &Flow| match producer.control {
+            Control::OilRate { .. } => f.rate.oil,
+            Control::GasRate { .. } => f.rate.gas,
+            Control::LiquidRate { .. } => f.rate.oil + f.rate.water,
+            Control::Bhp { .. } => unreachable!("the BHP control has no rate target"),
         };
         if rate(&limit) <= target {
             return Ok(limit);

@@ -37,7 +37,7 @@ BOOK_INPUTS = {
 SOURCE_PATHS = (
     *BOOK_FILES, "book/README.md",
     "examples/", "Cargo.toml", "Cargo.lock", "src/", "native/", "python/rumbal/*.py",
-    "CHANGELOG.md", "docs/*.md", "bench/qualification/*.py", "bench/native/cases/",
+    "CHANGELOG.md", "docs/*.md", "bench/volve/", "bench/qualification/*.py", "bench/native/cases/",
     "bench/native/cases.py", "bench/native/compare.py", "bench/production/cases.py",
     "bench/production/cases/shared_manifold.*", "bench/connected/cases.py",
     "bench/connected/compare.py", "bench/tank/cases.py", "bench/tank/compare.py",

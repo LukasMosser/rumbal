@@ -48,7 +48,9 @@ Open `target/spe9.html` to inspect [SPE9 on CPU, CUDA and OPM Flow](docs/spe9-na
 
 ## Calculate a thermal traverse
 
-Run `rumbal run examples/thermal_lift.json` to calculate a [temperature and pressure profile](docs/traverse.md) with heat exchange and gas slip. The [measurement comparisons](docs/validation-data.md) show why the flow pattern has to be chosen with care.
+Run `rumbal run examples/thermal_lift.json` to calculate a [temperature and pressure profile](docs/traverse.md) with heat exchange and gas slip. The [measurement comparisons](docs/validation-data.md) show why the flow pattern has to be chosen with care. The [Volve field study](bench/volve/README.md) uses daily production, injection and flowing pressures to test a one-tank approximation and compare pressure predictions on five wells.
+
+[Volve in four compartments](bench/volve/connected.md) adds the completion maps, communication between tanks and two surveyed well profiles. Run `python3 -m bench.volve.study --download` after the release build to produce an offline interactive analysis and a timestep comparison with the pinned Darcy CPU solver. The [full-grid study](bench/volve/local.md) adds grid-based upscaling and a joint liquid-rate fit. The [oil entry report](bench/volve/oil-entry.md) compares Darcy CPU, Apple Metal and OPM Flow on 20 matched timesteps and documents the remaining saturation discrepancy.
 
 ## Forecast multiphase production
 
