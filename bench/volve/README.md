@@ -1,7 +1,9 @@
 # Volve field study
 
-The [full-grid study](local.md) compares Darcy CPU and Apple Metal with
-OPM Flow through day 131. [Grid-based upscaling](upscale.md) and a
+Start with the [corrected 20-step comparison](oil-entry.md) of Darcy CPU,
+Apple Metal and OPM Flow through day 131. It includes an offline interactive
+report and a component balance at the moving oil front. The earlier
+[full-grid study](local.md) provides context for the original discrepancy. [Grid-based upscaling](upscale.md) and a
 [joint liquid-rate fit](joint.md) cover the full 339-interval history
 using reduced models. The [comparison method](flow_compare.md) separates
 the effects of connectivity, pressure barriers, crossflow and timestepping.
@@ -130,4 +132,4 @@ The default suite uses small synthetic inputs. The two data paths enable the ori
 
 Adapted from [Equinor’s Volve data](https://www.equinor.com/energy/volve-data-sharing). Credit to Equinor, ExxonMobil Exploration & Production Norway AS, Bayerngas Norge AS and the Norwegian Petroleum Directorate. See the [Equinor Open Data Licence](https://cdn.equinor.com/files/h61q9gi9/global/de6532f6134b9a953f6c41bac47a0c055a3712d3.pdf). The licensed data may not be sold. No endorsement is implied.
 
-The [pinned public mirror](https://github.com/f0nzie/volve_eclipse_reservoir/tree/0d34eaf1be7003a6c251dea938de3e3738501d71/inst/rawdata) contains the original-format workbook and the 2016 print report. We extract both workbook sheets and the region 1 PVT, ROCK, WELSPECS, WEFAC and FIELD TOTALS information from the echoed model and reports. WELSPECS, ROCK and the six WEFAC settings are transcribed constants. The input hashes identify the copies used. These calculations replay Rumbal locally. No fresh ECLIPSE, Flow, Darcy or GPU run supplies the Volve reference.
+The [pinned public mirror](https://github.com/f0nzie/volve_eclipse_reservoir/tree/0d34eaf1be7003a6c251dea938de3e3738501d71/inst/rawdata) contains the original-format workbook and the 2016 print report. We extract both workbook sheets and the region 1 PVT, ROCK, WELSPECS, WEFAC and FIELD TOTALS information from the echoed model and reports. WELSPECS, ROCK and the six WEFAC settings are transcribed constants. The input hashes identify the copies used. These calculations replay Rumbal locally. The single-tank comparison uses the historical ECLIPSE reference. The [fine-grid study](oil-entry.md) uses a separate Flow reference.

@@ -1,4 +1,8 @@
-# Volve on matched OPM Flow timesteps
+# Historical Volve comparison at 18 Flow endpoints
+
+This first run predates the I-F-4 crossflow and TOLCRIT fixes. See the
+[corrected 20-step replay](oil-entry.md) for current results. The two
+reference runs also have different time grids and convergence settings.
 
 The reconstructed full grid contains 183,545 active cells. Over the first
 131 days the largest field pressure differences from Flow were 0.112 bar

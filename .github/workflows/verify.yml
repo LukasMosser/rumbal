@@ -137,7 +137,9 @@ jobs:
             python "bench/$suite/report.py" --output "target/reports/$suite.html"
             test -s "target/reports/$suite.html"
           done
-      - name: Save the five offline comparison reports
+          python -m bench.volve.oil_entry --output target/reports/volve.html
+          test -s target/reports/volve.html
+      - name: Save the six offline comparison reports
         if: runner.os == 'Linux'
         id: reports
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -156,9 +158,9 @@ jobs:
             echo '### Numerical verification'
             echo "[Download the interactive guide, notebook and worked examples]($EXAMPLES_URL) (retained for seven days)."
             echo
-            echo "[Download the five offline reports]($REPORT_URL) (retained for seven days)."
+            echo "[Download the six offline reports]($REPORT_URL) (retained for seven days)."
             echo
-            echo 'CI runs Rumbal against recorded reference results. The native job also runs Darcy on CPU. OPM Flow and CUDA results are archived.'
+            echo 'CI runs Rumbal against recorded reference results. The native job also runs Darcy on CPU. The Volve study and the OPM Flow and CUDA results use archived measurements.'
           } >> "$GITHUB_STEP_SUMMARY"
 
   native:

@@ -4,6 +4,11 @@ An integrated calculation can conserve every component yet predict the wrong wel
 
 ## Volve field history
 
+The [fine-grid replay](../bench/volve/oil-entry.md) compares the two Darcy
+backends with OPM Flow at every one of 20 accepted steps. A water saturation
+gap of 0.900 percentage points remains on day 41. All three solutions
+in this comparison are simulations.
+
 The [Volve study](../bench/volve/README.md) replays 3,197 days of reported production and injection in a black-oil tank. A second experiment applies the historical injection factors. A third supplies the net component outflows printed by ECLIPSE. These runs compare to a simulated pressure history. A separate comparison holds back 2,043 flowing downhole pressure observations across five wells. The workbook lacks an established downhole gauge datum and an independent series of field-average pressures.
 
 The [four-compartment study](../bench/volve/connected.md) follows the same dates. Matching the regional net outflows gives a field pressure mean absolute difference of 14.00 bar against the archived simulation. The single tank gives 11.58 bar. The independently solved four-cell Darcy CPU case agrees with Rumbal to within 0.000058 Pa across all three schedules. These values measure different things. [Drilling reports](../bench/volve/geometry.md) give station depths for two producers and six pressure and rate observations. The revised geometry improves F-12's daily pressure estimate and increases F-14's error.

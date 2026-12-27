@@ -118,7 +118,7 @@ Across 800 paired later observations the error increases from 11.54 to 12.47 bar
 - Each of `matched`, `adjusted` and `raw` has a Rumbal JSON case, a Darcy carrier deck, `regions.csv` with a pressure comparison in bar, phase fractions and cumulative component amounts in Sm³, and the complete Darcy audit. Solver pressures in the cell audit are at the common datum in Pa.
 - `gauge-comparison.csv`, `rate-tests.csv`, `wells.json` and two example lift cases cover flowing pressures.
 
-All 1,017 intervals passed the [Darcy CPU checks](darcy.md) against pinned revision `90038fff4ef269a93cde05b50c878cf07d82b566`. The largest absolute pressure discrepancy was 0.0000579 Pa. The largest saturation discrepancy was 1.13 × 10⁻¹³. The largest absolute cumulative field residuals across both codes were 1.25 × 10⁻⁶ Sm³ oil, 3.49 × 10⁻⁶ Sm³ water and 1.66 × 10⁻⁴ Sm³ gas. Agreement shows numerical consistency for this reduction. We have no fresh Flow, ECLIPSE or GPU run for Volve and no independent qualification for production use.
+All 1,017 intervals passed the [Darcy CPU checks](darcy.md) against pinned revision `90038fff4ef269a93cde05b50c878cf07d82b566`. The largest absolute pressure discrepancy was 0.0000579 Pa. The largest saturation discrepancy was 1.13 × 10⁻¹³. The largest absolute cumulative field residuals across both codes were 1.25 × 10⁻⁶ Sm³ oil, 3.49 × 10⁻⁶ Sm³ water and 1.66 × 10⁻⁴ Sm³ gas. Agreement shows numerical consistency for this reduction. This reduced case uses a CPU reference. The separate [fine-grid study](oil-entry.md) compares Darcy CPU, Metal and Flow. Independent qualification for production use remains open.
 
 ## Data credits
 

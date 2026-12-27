@@ -1,5 +1,9 @@
 # Volve from the grid to a history match
 
+For the current solver results, see the [20-step oil entry study](oil-entry.md).
+This page records the earlier 18-endpoint run before the I-F-4 crossflow
+and saturation table corrections.
+
 The [full-grid comparison](flow_compare.md) covers 131 days of a
 3,197-day reconstruction. It includes initialization, the onset of
 production and the start of water injection. The independent reference
@@ -8,24 +12,22 @@ ends at the last intact restart. The [upscaled model](upscale.md) and
 
 ## Which solver?
 
-The Mac work is split across two Darcy branches. The [Metal contribution
-to Darcy](https://github.com/LukasMosser/darcy/pull/7) adds a Metal block
-product, a double-precision residual check, tests and a snapshot option.
-The local Darcy study branch `study/volve-nogap` at `5aaff84` also handles
-the Volve deck, including NOGAP and dry gas. The local patch
-`output/volve-full/darcy-volve-after-metal.patch` is the difference
-from the Metal PR at `8974998`. Neither change replaces Rumbal's
-pinned native dependency. The Rumbal study uses the independent history
-executable only for the fine grid. The reduced comparisons still use
-the pinned CPU driver.
+The original study used a local build at 5aaff84. For new runs, use
+the merged [Metal](https://github.com/LukasMosser/darcy/pull/7),
+[METRIC deck](https://github.com/LukasMosser/darcy/pull/8) and
+[crossflow](https://github.com/LukasMosser/darcy/pull/9) contributions.
+The following checkout contains all three. New runs with these changes
+will differ from historical figures on this page. Only the fine-grid
+analysis uses the separate history executable. The native adapter and
+the reduced comparisons retain Rumbal's pinned Darcy revision.
 
-Build the local study branch in a separate checkout. Run the following
+Build the merged solver in a separate checkout. Run the following
 from the Rumbal root. Skip the worktree command when the directory already
 contains the study checkout. Use a separate build directory for a new
 binary when resuming an existing [journal](replay.md).
 
 ~~~sh
-git -C ../darcy worktree add --detach "$PWD/target/volve/darcy-src" 5aaff84
+git -C ../darcy worktree add --detach "$PWD/target/volve/darcy-src" 27dae146dd4d715a450fa9a6be78b65b9a152e2e
 (cd target/volve/darcy-src && cargo +1.92.0 build --release --locked \
   --features metal --bin darcy-init --bin darcy-history)
 ~~~
