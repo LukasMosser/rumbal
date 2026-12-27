@@ -48,7 +48,7 @@ Open `target/spe9.html` to inspect [SPE9 on CPU, CUDA and OPM Flow](docs/spe9-na
 
 ## Calculate a thermal traverse
 
-Run `rumbal run examples/thermal_lift.json` to calculate a [temperature and pressure profile](docs/traverse.md) with heat exchange and gas slip. The [measurement comparisons](docs/validation-data.md) show why the flow pattern has to be chosen with care.
+Run `rumbal run examples/thermal_lift.json` to calculate a [temperature and pressure profile](docs/traverse.md) with heat exchange and gas slip. The [measurement comparisons](docs/validation-data.md) show why the flow pattern has to be chosen with care. The [Volve field study](bench/volve/README.md) uses daily production, injection and flowing pressures to test a one-tank approximation and compare pressure predictions on five wells.
 
 ## Forecast multiphase production
 

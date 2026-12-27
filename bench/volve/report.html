@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Volve · Pressure and production history | Rumbal</title>
+<style>
+  * {box-sizing:border-box}
+  body {margin:0 auto; max-width:1120px; padding:24px clamp(16px,5vw,64px);
+    background:#fffefa; color:#17343e; font:16px/1.5 system-ui,sans-serif; font-variant-numeric:tabular-nums}
+  h1,h2 {font:normal clamp(36px,6vw,62px)/1.12 Georgia,serif; letter-spacing:-.035em; margin:20px 0 12px}
+  h2 {font-size:clamp(28px,4vw,38px); margin:0}
+  h3 {font-size:17px; margin:25px 0 7px}
+  p {max-width:78ch; margin:10px 0; color:#455f66}
+  a {color:#00695f; text-underline-offset:3px}
+  header,.heading,nav,.scrub {display:flex; flex-wrap:wrap; align-items:center; gap:12px; justify-content:space-between}
+  header {font-size:14px; border-bottom:2px solid; padding-bottom:14px}
+  header strong,.label {font-size:12px; font-weight:700; letter-spacing:.12em; text-transform:uppercase}
+  section,footer {border-top:1px solid #9dafac; margin-top:32px; padding-top:22px}
+  .label {color:#007066; margin-bottom:7px}
+  .stats {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(142px,50%),1fr)); margin:19px 0; gap:10px 0}
+  .stats>div {padding:0 8px 0 12px; border-left:3px solid var(--ink)}
+  .stats b {display:block; font:normal clamp(23px,3.5vw,34px)/1.25 Georgia,serif}
+  .stats span,small,footer,.legend,.note,label {font-size:14px; color:#455f66}
+  select {font:inherit; font-weight:600; background:#fff; color:#17343e; padding:8px;
+    border:1px solid #819896; border-radius:4px; margin-left:6px}
+  .scrub {background:#eaf2ee; padding:10px 14px; margin:14px 0; font-size:14px}
+  input {min-width:100px; flex:1; accent-color:#007066; cursor:pointer}
+  .legend {display:flex; flex-wrap:wrap; gap:6px 18px; margin:7px 0}
+  .legend span {display:flex; align-items:center; gap:6px; white-space:nowrap}
+  .legend span:before {content:""; width:18px; border-top:3px solid var(--ink)}
+  .legend b {color:#17343e; min-width:6ch}
+  .chart {display:block; width:100%; cursor:crosshair; touch-action:pan-y;
+    font:12px system-ui,sans-serif; fill:#455f66; overflow:visible}
+  .note {background:#fff0d8; padding:2px 6px}
+  @media(max-width:620px){
+    .legend {display:grid; gap:2px}
+    .legend b {margin-left:auto}
+    .scrub {gap:8px; padding:8px}
+    .stats span {font-size:13px}
+  }
+  @media print {nav,input {display:none} .chart {break-inside:avoid} body {padding:0}}
+</style>
+<header>
+  <strong>Rumbal / North Sea</strong>
+  <nav><a href="#producer">Well pressure</a><a href="#field">Field history</a></nav>
+</header>
+<main>
+  <h1>Volve</h1>
+  <p>How closely can one tank reproduce the pressure history of a waterflood?
+    We use reported production and injection to drive the model, then compare its response
+    with flowing well pressures and a separate reservoir simulation.</p>
+  <div class="label">Reported volumes · million Sm³</div>
+  <div class="stats" id="totals"></div>
+
+  <section id="producer">
+    <div class="label">01 / Daily observations</div>
+    <div class="heading"><h2>Flowing downhole pressure</h2>
+      <label>Producer <select id="well"></select></label>
+    </div>
+    <p>We fit the tubing and drawdown models on the earlier observations.
+      The <span class="note">shaded period</span> shows the later observations held back for testing.
+      Errors are conditional on actual rates.</p>
+    <h3>Mean absolute error on held-out days · bar</h3>
+    <div class="stats" id="errors"></div>
+    <p id="split" class="note"></p>
+    <p><small>Move over a plot, tap a date or use the slider’s arrow keys to inspect values.</small></p>
+    <div class="scrub"><b id="day"></b><input type="range" id="daily" min="0" aria-label="Well observation date"></div>
+    <div class="legend" id="conditions"></div>
+    <h3>Downhole pressure · bar</h3>
+    <div id="pressure"></div>
+    <h3>Oil and water on stream · Sm³/d</h3>
+    <div id="wellRates"></div>
+    <p><small>Tubing uses wellhead pressure, liquid rate and water cut. Drawdown uses the tank pressure
+      from the injection sensitivity below and the well’s flow rate.
+      <span id="liftNote">Lift uses a multiphase calculation with an assumed vertical pipe.
+        Its error includes only successful calculations.</span>
+      Lift is a separate multiphase calculation for F-12 and F-14 with assumed tubing geometry.
+      Gaps indicate days without eligible observations or a failed calculation.
+      <span id="failed"></span>
+      We assume absolute pressures for the well readings. The gauge datum is uncertain.</small></p>
+  </section>
+
+  <section id="field">
+    <div class="label">02 / Whole field</div>
+    <h2>Tank pressure and reported rates</h2>
+    <p>The ECLIPSE reference is a simulated average weighted by hydrocarbon pore volume.
+      No static field pressure measurements enter this comparison. We run the same tank with
+      reported rates, then apply the deck’s injection efficiency factors (WEFAC) as a sensitivity.
+      The third run uses ECLIPSE net withdrawals.</p>
+    <h3>Mean absolute difference from ECLIPSE · bar</h3>
+    <div class="stats" id="differences"></div>
+    <small>Each report after initialization has equal weight.</small>
+    <div class="scrub"><b id="end"></b><input type="range" id="interval" min="0" aria-label="Field report date"></div>
+    <h3>Average pressure · bar absolute</h3>
+    <div id="fieldPressure"></div>
+    <h3>Oil and water · Sm³ per calendar day</h3>
+    <div id="liquids"></div>
+    <h3>Gas · Sm³ per calendar day</h3>
+    <div id="gas"></div>
+    <p><small>Each step is the reported volume divided by the number of calendar days in the interval
+      ending on the selected date. The initial report has no preceding interval.</small></p>
+  </section>
+</main>
+<footer>
+  <p>Exploratory reconstruction conditioned on historical rates. No operational forecast or field qualification is implied.</p>
+  <p>Adapted from <a href="https://www.equinor.com/energy/volve-data-sharing">Equinor’s Volve data</a>.
+    Credit to Equinor, ExxonMobil Exploration &amp; Production Norway AS, Bayerngas Norge AS and NPD.
+    <a href="https://cdn.equinor.com/files/h61q9gi9/global/de6532f6134b9a953f6c41bac47a0c055a3712d3.pdf">Equinor Open Data Licence</a>
+    · <a href="https://github.com/f0nzie/volve_eclipse_reservoir/tree/0d34eaf1be7003a6c251dea938de3e3738501d71/inst/rawdata">GitHub mirror</a></p>
+</footer>
+<script>
+"use strict";
+const data=__VOLVE_DATA__;
+const el = id => document.getElementById(id);
+const num = (v, n=0) => Number.isFinite(v)
+  ? v.toLocaleString("en-GB", {maximumFractionDigits:n, minimumFractionDigits:n}) : "—";
+const stamp = row => Date.parse(row.date);
+const teal = "#007a69", blue = "#3364b1", red = "#bd4922", purple = "#885696", ink = "#172c37";
+const volumes = [
+  ["oil","Oil",teal], ["water","Produced water",blue],
+  ["injection","Injected water",red], ["gas","Gas",purple]
+];
+const tanks = [
+  ["tank_bar","Reported rates",teal], ["adjusted_bar","WEFAC sensitivity",purple],
+  ["matched_bar","ECLIPSE rates",red]
+];
+function stat(label, value, color) {
+  return `<div style="--ink:${color}"><span>${label}</span><b>${value}</b></div>`;
+}
+el("totals").innerHTML = volumes.map(([k,label,c]) => stat(label,num(data.totals[k]/1e6,2),c)).join("");
+el("failed").textContent = data.failed ? `Failed lift calculations across both wells · ${data.failed}. See summary.json for dates and reasons.` : "";
+function differences(rows, series, reference) {
+  return series.map(([key,label,c]) => {
+    const valid = rows.filter(r => Number.isFinite(r[key]) && Number.isFinite(r[reference]));
+    const mae = valid.reduce((s,r) => s+Math.abs(r[key]-r[reference]),0)/valid.length;
+    const caption = reference==="observed_bar" ? label+" · "+valid.length+" days" : label;
+    return stat(caption,num(mae,2),c);
+  }).join("");
+}
+el("differences").innerHTML = differences(data.field.slice(1), tanks, "eclipse_bar");
+
+// All plots in a group inspect the same report or eligible day.
+function group(slider, date, rows, plots, index, extra) {
+  slider.max = rows.length - 1;
+  slider.value = index;
+  function inspect(i) {
+    slider.value = i;
+    date.textContent = rows[i].date;
+    slider.setAttribute("aria-valuetext", rows[i].date);
+    for (const update of indicators) update(i);
+    if (extra) extra(rows[i]);
+  }
+  const indicators = plots.map(spec => chart(rows, inspect, ...spec));
+  slider.oninput = () => inspect(+slider.value);
+  inspect(index);
+}
+
+function chart(rows, inspect, id, series, mode="line") {
+  const root = el(id), daily = mode === "well", step = mode === "rate";
+  const w = root.clientWidth, h = id === "gas" ? 162 : 258;
+  const left = step ? 72 : 48, right = w - 14, bottom = h - 28, top = 14;
+  const dates = rows.map(stamp), start = dates[0], duration = dates.at(-1)-start || 1;
+  const x = t => left + (right-left)*(t-start)/duration;
+  const values = rows.flatMap(row => series.map(([key]) => row[key])).filter(Number.isFinite);
+  if (step || id==="wellRates") values.push(0);
+  const lo = Math.min(...values), hi = Math.max(...values);
+  const target = (hi-lo || 1)/(id === "gas" ? 3 : 5);
+  const scale = 10**Math.floor(Math.log10(target));
+  const tick = scale * [1,2,5,10].find(n => scale*n >= target);
+  const low = Math.floor(lo/tick)*tick, high = Math.max(low+tick, Math.ceil(hi/tick)*tick);
+  const y = v => bottom - (bottom-top)*(v-low)/(high-low);
+  const marks = [];
+  const split = rows.findIndex(row => row.holdout);
+  if (daily && split >= 0) {
+    const a = x(dates[split]);
+    marks.push(`<rect x="${a}" y="${top}" width="${right-a}" height="${bottom-top}" fill="#fff0d8"/>`);
+  }
+  for (let i=0; i<=Math.round((high-low)/tick); ++i) {
+    const value = low + i*tick, py = y(value);
+    marks.push(`<path d="M${left} ${py}H${right}" stroke="#d6e0df"/>
+      <text x="${left-8}" y="${py+4}" text-anchor="end">${num(value,Math.max(0,-Math.floor(Math.log10(tick))))}</text>`);
+  }
+  const labels = Math.max(1,Math.floor((right-left)/116));
+  for (let i=0; i<=labels; ++i) {
+    const t = start + duration*i/labels;
+    const label = new Date(t).toISOString().slice(0, duration < 93*86400000 ? 10 : 7);
+    marks.push(`<text x="${x(t)}" y="${h-6}" text-anchor="${i===0 ? 'start' : i===labels ? 'end' : 'middle'}">${label}</text>`);
+  }
+
+  // Rate samples cover the preceding interval. Break daily curves across missing dates.
+  for (const [key,,color] of series) {
+    let d = "", linked = false;
+    rows.forEach((row,i) => {
+      if (!Number.isFinite(row[key])) {linked=false; return;}
+      const px = x(dates[i]).toFixed(2), py = y(row[key]).toFixed(2);
+      if (step) {
+        if (i) d += linked ? `V${py}H${px}` : `M${x(dates[i-1])} ${py}H${px}`;
+      } else {
+        if (daily && dates[i]-dates[i-1] > 86400000) linked=false;
+        d += linked ? `L${px} ${py}` : `M${px} ${py}h.1`;
+      }
+      linked = true;
+    });
+    marks.push(`<path fill="none" stroke="${color}" stroke-linecap="round" stroke-linejoin="round"
+      stroke-width="${daily ? 1.45 : 2}" d="${d}"/>`);
+  }
+  root.innerHTML = `<div class="legend">${series.map(([,label,c]) =>
+    `<span style="--ink:${c}">${label} <b></b></span>`).join("")}</div>
+    <svg class="chart" height="${h}" role="img" aria-label="${root.previousElementSibling.textContent}">
+    ${marks.join("")}<path stroke="#52686c" stroke-dasharray="3 3" d="M0 ${top}V${bottom}"/>
+    ${series.map(([,,color]) => `<circle fill="${color}" r="4" stroke="white"/>`).join("")}</svg>`;
+  const svg = root.querySelector("svg"), cursor = svg.querySelector("path:last-of-type");
+  const dots = svg.querySelectorAll("circle"), readouts = root.querySelectorAll("b");
+  svg.onpointerdown = svg.onpointermove = event => {
+    const t = start + duration * (event.clientX-svg.getBoundingClientRect().left-left)/(right-left);
+    let i = 0;
+    while (i+1 < dates.length && t > (dates[i]+dates[i+1])/2) i++;
+    inspect(i);
+  };
+  return i => {
+    const px = x(dates[i]);
+    cursor.setAttribute("transform", `translate(${px} 0)`);
+    series.forEach(([key],j) => {
+      const value = rows[i][key];
+      readouts[j].textContent = num(value, step ? 0 : 1);
+      dots[j].style.display = Number.isFinite(value) ? "" : "none";
+      dots[j].setAttribute("cx", px);
+      dots[j].setAttribute("cy", Number.isFinite(value) ? y(value) : 0);
+    });
+  };
+}
+
+const well = el("well");
+for (const name of Object.keys(data.wells).sort()) {
+  if (data.wells[name].length) well.add(new Option(name,name,false,name==="15/9-F-14"));
+}
+function drawWell(index) {
+  const rows = data.wells[well.value], test = rows.filter(r => r.holdout);
+  const series = [["observed_bar","Observed",ink],["tubing_bar","Tubing",teal],["drawdown_bar","Drawdown",red]];
+  el("liftNote").hidden = !rows.some(r => Number.isFinite(r.lift_bar));
+  if (!el("liftNote").hidden) series.push(["lift_bar","Lift",purple]);
+  el("errors").innerHTML = differences(test,series.slice(1),"observed_bar");
+  el("split").textContent = test.length
+    ? `${rows.length-test.length} fit days · ${test.length} test days from ${test[0].date} to ${test.at(-1).date}`
+    : "No held-out observations";
+  group(el("daily"),el("day"),rows,[["pressure",series,"well"],
+    ["wellRates",[["oil_sm3_day","Oil",teal],["water_sm3_day","Water",blue]],"well"]
+  ],index ?? rows.length-1,r => {
+    el("conditions").textContent = `Wellhead ${num(r.wellhead_bar,1)} bar · Liquid ${num(r.liquid_sm3_day)} Sm³/d · Gas ${num(r.gas_sm3_day)} Sm³/d · Water cut ${num(r.water_cut*100,1)}%`;
+  });
+}
+function render() {
+  drawWell(el("daily").oninput ? +el("daily").value : undefined);
+  const slider = el("interval");
+  group(slider,el("end"),data.field,[
+    ["fieldPressure",[["eclipse_bar","ECLIPSE",ink],...tanks.map(([k,label,c]) => [k,"Tank · "+label,c])]],
+    ["liquids",volumes.slice(0,3),"rate"], ["gas",volumes.slice(3),"rate"]
+  ],slider.oninput ? +slider.value : data.field.length-1);
+}
+well.onchange = () => drawWell();
+render();
+window.addEventListener("resize",render);
+</script>
+</html>
