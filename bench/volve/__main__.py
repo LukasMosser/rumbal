@@ -58,7 +58,9 @@ def build(xlsx, archive, output, binary, download=False):
              pressure_screen=wells.screen(r)) for r in rows])
     page = render(field_rows, series, audit["totals"], gauges["failed_traverses"])
     (output / "index.html").write_text(page, encoding="utf-8")
-    (output / "README.md").write_bytes((HERE / "README.md").read_bytes())
+    notes = (HERE / "README.md").read_text(encoding="utf-8")
+    (output / "README.md").write_text(notes.replace("[Volve in four compartments](connected.md)",
+        "Volve in four compartments (`bench/volve/connected.md` in the checkout)"), encoding="utf-8")
     return summary
 
 

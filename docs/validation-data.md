@@ -6,6 +6,8 @@ An integrated calculation can conserve every component yet predict the wrong wel
 
 The [Volve study](../bench/volve/README.md) replays 3,197 days of reported production and injection in a black-oil tank. A second experiment applies the historical injection factors. A third supplies the net component outflows printed by ECLIPSE. These runs compare to a simulated pressure history. A separate comparison holds back 2,043 flowing downhole pressure observations across five wells. The workbook lacks an established downhole gauge datum and an independent series of field-average pressures.
 
+The [four-compartment study](../bench/volve/connected.md) follows the same dates. Matching the regional net outflows gives a field pressure mean absolute difference of 14.00 bar against the archived simulation. The single tank gives 11.58 bar. The independently solved four-cell Darcy CPU case agrees with Rumbal to within 0.000058 Pa across all three schedules. These values measure different things. [Drilling reports](../bench/volve/geometry.md) give station depths for two producers and six pressure and rate observations. The revised geometry improves F-12's daily pressure estimate and increases F-14's error.
+
 ## Vertical pressure gradients measured in air and water
 
 Ohnuki and Akimoto measured upward flow in a 0.200 m bore, 12.3 m high pipe. They referenced superficial gas velocity to the top of the section and measured differential pressure along the column. [Original experiment, International Journal of Multiphase Flow, 2000](https://www.sciencedirect.com/science/article/abs/pii/S0301932299000245).
