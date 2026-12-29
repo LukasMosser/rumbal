@@ -251,3 +251,31 @@ equilibrium and optional sensible heat transfer. It excludes wellbore storage,
 transient slugging and countercurrent flow. Field use needs
 independent pressure and holdup measurements to validate the chosen PVT,
 friction and drift parameters across the operating range.
+
+## Beggs–Brill flow patterns
+
+For a nonzero gas and liquid stream, select the following option on a pipe.
+Omit both the constant drift and any prescribed friction factor.
+
+```json
+{"inclined_drift":{"model":"beggs_brill","surface_tension_n_m":0.035}}
+```
+
+The model uses the revised four-region flow map and unadjusted inclination
+correction from [Beggs and Brill](https://doi.org/10.2118/4007-PA).
+See also [the BSEE report, equations 2-13 to 2-26](https://www.bsee.gov/sites/bsee.gov/files/tap-technical-assessment-program/300ae.pdf#page=20).
+It does not apply the optional Palmer multipliers. Local liquid volume
+fraction at equal velocities, mixture Froude number and liquid velocity
+number determine the pattern and holdup. Oil and water share one liquid
+velocity. The pressure march retains the existing momentum term. The
+two-phase friction multiplier is applied to the local no-slip Darcy factor.
+
+Each mixed station reports its pattern. This is an empirical classification,
+not a prediction of individual slugs. The correlation can jump at flow-map
+boundaries. A holdup outside the mixed-flow interval or a failed pressure
+march returns an error. Use a step-refinement study and independent data
+for the intended fluid and geometry.
+
+Run `cargo test --locked --test pattern` for the four flow regions, the
+horizontal intermittent formula at liquid fraction 0.2 and Froude number
+2, inclination direction and the single-liquid limit.

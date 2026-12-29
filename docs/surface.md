@@ -204,3 +204,38 @@ component and mass residuals at the network boundary. The loop target is
 mass closure are checked to `1e-11` of the respective inlet rates. Inspect
 `balance_error_sm3_s`, `mass_error_kg_s`, `max_abs_pressure_error_pa` and
 the individual link reports for each operating point.
+
+## Frozen-mixture chokes
+
+Use the `multiphase_surface` case with the same fields as `surface` plus a
+`gas_exponent` in (1, 2]. For example, change the case kind in the worked
+surface input, set the exponent to 1.27 and add this restriction to the
+tubing link.
+
+```json
+{"choke":{"area_m2":0.0006,"opening_fraction":0.5,"discharge_coefficient":0.8}}
+```
+
+The Rust entry points are `SurfaceNetwork::solve_multiphase` and
+`Choke::mixture_upstream`. Explicit dry-gas restrictions and the original
+`surface` case retain their phase checks. At a trial upstream pressure p,
+use the equilibrium inlet split. Let L and G be inlet liquid and gas volume
+rates divided by total mass rate in m³/kg. Freeze composition, assume no
+slip, incompressible liquid and polytropic gas expansion with exponent k.
+With throat ratio r and a = (k − 1)/k the specific work and mass flux are
+
+```text
+w = p [L (1 − r) + G (1 − r^a) / a]
+J = sqrt(2 w) / (L + G r^(−1/k))
+```
+
+Maximize J over receiver pressure divided by p through 1, then solve for
+the upstream pressure at which effective area times peak flux delivers
+the requested mass rate. The sonic flag indicates a critical restriction.
+Pipe stations and the separator re-equilibrate the conserved components.
+The throat model neglects inlet velocity, phase transfer during expansion
+and cavitation. See [the frozen-flow derivation](https://www.sciencedirect.com/science/article/pii/S0967066121002513).
+
+Run `cargo test --locked --test mixture` to check the incompressible limit,
+the dry-gas sonic limit, mixed critical flow against a direct pressure scan
+and component closure in a network with parallel links.

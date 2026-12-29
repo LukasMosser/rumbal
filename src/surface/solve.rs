@@ -18,10 +18,15 @@ impl SurfaceLink {
         q: Components,
         fraction: f64,
         downstream: f64,
+        exponent: Option<f64>,
     ) -> Result<(f64, SurfaceLinkReport), String> {
-        let (pipe_out, sonic) = match &self.choke {
-            Some(c) => c.upstream(fluid, q, downstream)?,
-            None => (downstream, false),
+        let (pipe_out, sonic) = match (&self.choke, exponent) {
+            (Some(c), Some(k)) if c.heat_capacity_ratio.is_none() => {
+                c.mixture_upstream(fluid, q, downstream, k)?
+            }
+
+            (Some(c), _) => c.upstream(fluid, q, downstream)?,
+            (None, _) => (downstream, false),
         };
         let traverse = self.pipe.traverse(fluid, q, pipe_out)?;
         let machine = self
@@ -77,6 +82,7 @@ impl SurfaceNetwork {
         fluid: &Fluid,
         feeds: &BTreeMap<String, Components>,
         outlet: f64,
+        exponent: Option<f64>,
         splits: &[Split<'_>],
         x: &[f64],
     ) -> Result<Trial, String> {
@@ -132,7 +138,13 @@ impl SurfaceNetwork {
             for &i in &node.outlets {
                 let e = &self.links[i];
                 let (p, report) = e
-                    .evaluate(fluid, q * fractions[i], fractions[i], pressures[&e.to])
+                    .evaluate(
+                        fluid,
+                        q * fractions[i],
+                        fractions[i],
+                        pressures[&e.to],
+                        exponent,
+                    )
                     .map_err(|err| format!("surface link '{}': {err}", e.id))?;
                 required[i] = p;
                 reports.insert(e.id.clone(), report);
@@ -175,6 +187,29 @@ impl SurfaceNetwork {
         rates: &BTreeMap<String, Components>,
         separator_pressure_pa: f64,
     ) -> Result<SurfaceReport, String> {
+        self.solve_with(fluid, rates, separator_pressure_pa, None)
+    }
+
+    /// Opt in to frozen-mixture chokes on all restrictions without an
+    /// explicit dry-gas exponent. The default solve keeps strict phase checks.
+    pub fn solve_multiphase(
+        &self,
+        fluid: &Fluid,
+        rates: &BTreeMap<String, Components>,
+        separator_pressure_pa: f64,
+        gas_exponent: f64,
+    ) -> Result<SurfaceReport, String> {
+        super::steady::exponent(gas_exponent)?;
+        self.solve_with(fluid, rates, separator_pressure_pa, Some(gas_exponent))
+    }
+
+    fn solve_with(
+        &self,
+        fluid: &Fluid,
+        rates: &BTreeMap<String, Components>,
+        separator_pressure_pa: f64,
+        exponent: Option<f64>,
+    ) -> Result<SurfaceReport, String> {
         let nodes = self.check_inputs(fluid, rates, separator_pressure_pa)?;
         let mut active = BTreeSet::new();
         let mut weights: Vec<_> = self
@@ -205,7 +240,9 @@ impl SurfaceNetwork {
                     start,
                 });
             }
-            let eval = |v: &[f64]| self.evaluate(fluid, rates, separator_pressure_pa, &splits, v);
+            let eval = |v: &[f64]| {
+                self.evaluate(fluid, rates, separator_pressure_pa, exponent, &splits, v)
+            };
             let mut trial = eval(&x)?;
             let status = converge(x, eval, &mut trial, &mut iterations);
             for (i, e) in self.links.iter().enumerate() {
