@@ -88,3 +88,23 @@ The [example lift](../examples/lift.json) at 0.01 m³/s needs 12.503479 MPa of s
 The model omits acceleration from phase or diameter changes, local fitting losses, heat transfer, dissolved gas release, compressibility in transit, cavitation and transient storage. Positive endpoint pressures do not establish single-phase validity. Verify the liquid assumption across the entire trajectory. A changing composition or a pressure below bubble point requires additional physics.
 
 Run `cargo test --locked --test hydraulics` for static, laminar, turbulent, transition, derivative and nodal checks.
+
+## Water injection pump duty
+
+`liquid::WaterPump::duty` sizes speed at prescribed water flow and injection
+pressure. Supply an incompressible liquid, the discharge line, rate in m³/s,
+suction pressure and bottomhole pressure in absolute Pa. A descending line
+has negative rise. The liquid traverse supplies the required discharge
+pressure including friction and gravity.
+
+For rated shutoff head H₀ in metres, runout Q₀ in m³/s and speed ratio s,
+the head curve is H = H₀ (s² − (Q/Q₀)²). Required shaft power is Q Δp / η.
+A bypass supplies gravity-assisted flow and a regulator dissipates excess
+head. A closed line uses zero power. The calculation rejects reverse flow,
+overspeed, exceeded discharge or bottomhole limits and invalid pressures.
+This is a duty calculation at a specified rate. It does not model cavitation,
+minimum stable flow or motor transients.
+
+`cargo test --locked --test pump` checks a laminar pressure balance against
+Poiseuille flow in an 800 m line descending 700 m, speed, shaft power,
+zero flow, bypass operation and limit violations.
