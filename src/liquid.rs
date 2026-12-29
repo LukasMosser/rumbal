@@ -1,5 +1,7 @@
 //! Constant-density Newtonian liquid. See docs/liquid.md for the constitutive laws.
+mod pump;
 use crate::{check_version, positive};
+pub use pump::{PumpDuty, WaterPump};
 use serde::{Deserialize, Serialize};
 use std::f64::consts::{LN_10, PI};
 
