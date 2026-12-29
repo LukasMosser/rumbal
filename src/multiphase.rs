@@ -1,5 +1,6 @@
 //! Steady, constant-area tubing or flowline. Component fluxes
 //! are fixed. Local equilibrium and holdup are recomputed along the path.
+mod beggs;
 mod closures;
 use crate::{
     check_version,
@@ -8,6 +9,7 @@ use crate::{
     tank::{pvt::Pvt, Components, Phase},
     SCHEMA_VERSION,
 };
+pub use beggs::Pattern;
 pub use closures::{HeatBalance, InclinedDrift, Thermal};
 use serde::{Deserialize, Serialize};
 use std::f64::consts::PI;
@@ -95,6 +97,8 @@ impl From<[f64; 3]> for PhaseValues {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct Station {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pattern: Option<Pattern>,
     /// Measured along the pipe from the inlet.
     pub distance_m: f64,
     pub pressure_pa: f64,
@@ -163,7 +167,7 @@ impl Pipe {
             Some(InclinedDrift::Bubbly { distribution, .. }) => {
                 distribution > 1.0 || self.rise_m > 0.0
             }
-            Some(InclinedDrift::TaylorBubble { .. }) => true,
+            Some(InclinedDrift::TaylorBubble { .. } | InclinedDrift::BeggsBrill { .. }) => true,
             None => self
                 .drift
                 .is_some_and(|d| d.distribution > 1.0 || d.velocity_m_s > 0.0),
@@ -282,6 +286,8 @@ impl Pipe {
 /// State at fixed pressure. Friction uses no-slip volume fractions while
 /// the gravity and momentum terms use the chosen in-place holdups.
 struct Local {
+    pattern: Option<Pattern>,
+    wall_multiplier: f64,
     p: f64,
     distance: f64,
     phase: Phase,
@@ -342,21 +348,41 @@ impl Path<'_> {
         positive("mixture velocity", speed)?;
         let (mut ul, mut ug) = (speed, speed);
         let liquid = rate[0] + rate[1];
+        let mut pattern = None;
+        let mut wall_multiplier = 1.;
         if liquid > 0.0 && rate[2] > 0.0 {
-            let drift = if let Some(model) = self.pipe.inclined_drift {
-                let liquid_density = (rate[0] / liquid) * rho[0] + (rate[1] / liquid) * rho[1];
-                Some(model.drift(self.pipe, speed, liquid_density, rho[2])?)
+            if let Some(InclinedDrift::BeggsBrill {
+                surface_tension_n_m,
+            }) = self.pipe.inclined_drift
+            {
+                let rho_l = (rate[0] * rho[0] + rate[1] * rho[1]) / liquid;
+                let (regime, hl, f) = beggs::closure(
+                    self.pipe,
+                    speed,
+                    liquid / volume,
+                    rho_l,
+                    surface_tension_n_m,
+                )?;
+                pattern = Some(regime);
+                wall_multiplier = f;
+                ul = liquid / self.area / hl;
+                ug = rate[2] / self.area / (1. - hl);
             } else {
-                self.pipe.drift
-            };
-            if let Some(d) = drift {
-                ug = d.distribution * speed + d.velocity_m_s;
-                // Evaluate 1-Hg without cancellation near the pure gas limit.
-                let hl =
-                    (liquid / self.area + (d.distribution - 1.0) * speed + d.velocity_m_s) / ug;
-                ul = (liquid / self.area) / hl;
-                positive("drift gas velocity", ug)?;
-                positive("drift liquid velocity", ul)?;
+                let drift = if let Some(model) = self.pipe.inclined_drift {
+                    let liquid_density = (rate[0] / liquid) * rho[0] + (rate[1] / liquid) * rho[1];
+                    Some(model.drift(self.pipe, speed, liquid_density, rho[2])?)
+                } else {
+                    self.pipe.drift
+                };
+                if let Some(d) = drift {
+                    ug = d.distribution * speed + d.velocity_m_s;
+                    // Evaluate 1-Hg without cancellation near the pure gas limit.
+                    let hl =
+                        (liquid / self.area + (d.distribution - 1.0) * speed + d.velocity_m_s) / ug;
+                    ul = (liquid / self.area) / hl;
+                    positive("drift gas velocity", ug)?;
+                    positive("drift liquid velocity", ul)?;
+                }
             }
         }
         let velocity = std::array::from_fn(|i| if rate[i] == 0.0 { 0.0 } else { [ul, ul, ug][i] });
@@ -392,6 +418,8 @@ impl Path<'_> {
         };
         bulk.validate()?;
         Ok(Local {
+            pattern,
+            wall_multiplier,
             p,
             distance,
             phase: split.phase,
@@ -433,9 +461,9 @@ impl Path<'_> {
         }
         .run()?;
         Ok((
-            loss.friction_pa,
+            loss.friction_pa * loc.wall_multiplier,
             loss.reynolds,
-            loss.darcy_friction_factor.ok_or("unresolved pipe flow")?,
+            loss.darcy_friction_factor.ok_or("unresolved pipe flow")? * loc.wall_multiplier,
         ))
     }
 
@@ -472,6 +500,7 @@ impl Path<'_> {
             return Err("nonfinite wall pressure gradient".into());
         }
         Ok(Station {
+            pattern: loc.pattern,
             distance_m: loc.distance,
             pressure_pa: loc.p,
             temperature_k: self.heat.map(|heat| heat.temperature(loc.distance)),

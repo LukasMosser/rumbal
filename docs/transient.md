@@ -1,0 +1,11 @@
+# Isothermal multiphase linepack
+
+Use [Line](../src/transient.rs) for a horizontal line with specified component supply and backpressure. [Worked Rust tests](../tests/transient.rs) demonstrate filling, a moving composition front, depressurization and approach to steady conditions. The segment count defines the control volumes. Provide pressures in Pa absolute, lengths in metres, times in seconds, and oil, water and total gas in standard m³ or standard m³/s. Fill the line with a nonzero mixture using the same fluid as the subsequent steps.
+
+For each cell, let A = U_old + Δt F_in. The equilibrium split at mean cell pressure gives a total in-situ volume V(A,p). Retain the fraction f = V_cell / V(A,p) of each component. Then U_new = f A and F_out = (1 − f) A / Δt. This is a backward Euler mixed-cell mass balance. The downstream cell uses that outlet as its supply. Dissolution and gas release change occupied volume while preserving all three total components.
+
+The backward sweep evaluates the pipe momentum law for each outflow at its receiving pressure. The next mean pressure is the average of the two face pressures. Repeat both sweeps from the accepted inventory until the maximum pressure change is below 0.0001 Pa. Inspect signed inventory residuals and iterations in the report. Failure leaves the original state unchanged. Shorten the time step on convergence failure. A converged cell that would need a negative discharge rejects the interval.
+
+Storage is transient and momentum is quasi-steady. Phase slip can affect momentum through the selected pipe closure. The inventory model assumes perfect mixing inside each cell. It omits reverse flow, segregated layers, energy transport and fast pressure waves. A coarse grid or long time step can smear composition fronts. Compare refinements for the application of interest.
+
+One frictionless cell initially full of water, with a gas supply equivalent to one cell volume in a single interval at fixed pressure, retains half of each component supply. The analytical test bounds the fraction error by 1e-8. The live-oil test bounds individual step residuals by 1e-10 standard m³ and cumulative error by 1e-9 standard m³. It compares final flowing pressure to the corresponding steady traverse within 0.01 Pa. These are synthetic numerical checks.

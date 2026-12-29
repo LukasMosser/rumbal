@@ -12,6 +12,7 @@
 pub mod gas;
 pub mod gathering;
 pub mod history;
+pub mod inventory;
 pub mod liquid;
 pub mod multiphase;
 pub mod network;
@@ -21,7 +22,9 @@ pub mod production;
 pub mod riser;
 pub mod strict_json;
 pub mod surface;
+pub mod surge;
 pub mod tank;
+pub mod transient;
 
 use serde::{Deserialize, Serialize};
 
@@ -71,6 +74,7 @@ macro_rules! cases {
 cases! {
     Optimize(Box<optimizer::Optimize>,optimizer::OptimizeReport),
     HistoryMatch(history::HistoryMatch,history::MatchReport),
+    MultiphaseSurface(surface::MultiphaseSurface,surface::SurfaceReport),
     Surface(surface::Surface,surface::SurfaceReport),
     Production(production::Production,production::ProductionReport),
     MultiphaseLift(multiphase::MultiphaseLift, multiphase::Traverse),

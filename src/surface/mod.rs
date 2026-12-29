@@ -2,6 +2,8 @@
 //! and a common pressure boundary. See docs/surface.md for admissible flows.
 mod equipment;
 mod solve;
+mod steady;
+pub use steady::MultiphaseSurface;
 
 use crate::{
     check_version,
