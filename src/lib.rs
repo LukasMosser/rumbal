@@ -12,6 +12,7 @@
 pub mod gas;
 pub mod gathering;
 pub mod history;
+pub mod inventory;
 pub mod liquid;
 pub mod multiphase;
 pub mod network;
