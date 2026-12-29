@@ -18,6 +18,7 @@ pub mod network;
 pub mod oil;
 pub mod optimizer;
 pub mod production;
+pub mod riser;
 pub mod strict_json;
 pub mod surface;
 pub mod tank;
