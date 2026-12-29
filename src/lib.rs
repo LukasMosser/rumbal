@@ -20,6 +20,7 @@ pub mod optimizer;
 pub mod production;
 pub mod strict_json;
 pub mod surface;
+pub mod surge;
 pub mod tank;
 
 use serde::{Deserialize, Serialize};
