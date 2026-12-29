@@ -2,23 +2,28 @@
 use super::{positive, Components, Drift, Pipe, GRAVITY, PI};
 use serde::{Deserialize, Serialize};
 
-/// Explicitly selected flow pattern. No pattern classification is inferred
-/// from the input. The direction of the pipe is the direction of flow.
+/// Slip closure in the direction of flow. Only Beggs-Brill infers a pattern.
 #[derive(Debug, Clone, Copy, Deserialize, Serialize)]
 #[serde(tag = "model", rename_all = "snake_case", deny_unknown_fields)]
 pub enum InclinedDrift {
+    BeggsBrill {
+        surface_tension_n_m: f64,
+    },
     /// Axial projection of the low-gas-fraction Harmathy rise velocity.
     Bubbly {
         distribution: f64,
         surface_tension_n_m: f64,
     },
     /// Inertia-dominated elongated bubble at low mixture Froude number.
-    TaylorBubble { distribution: f64 },
+    TaylorBubble {
+        distribution: f64,
+    },
 }
 
 impl InclinedDrift {
     fn distribution(self) -> f64 {
         match self {
+            Self::BeggsBrill { .. } => 1.,
             Self::Bubbly { distribution, .. } | Self::TaylorBubble { distribution } => distribution,
         }
     }
@@ -26,6 +31,15 @@ impl InclinedDrift {
     pub(super) fn validate(self, pipe: &Pipe) -> Result<(), String> {
         if pipe.drift.is_some() {
             return Err("specify only one of drift and inclined_drift".into());
+        }
+        if let Self::BeggsBrill {
+            surface_tension_n_m,
+        } = self
+        {
+            if pipe.darcy_friction_factor.is_some() {
+                return Err("Beggs-Brill requires computed friction".into());
+            }
+            return positive("surface_tension_n_m", surface_tension_n_m);
         }
         if pipe.rise_m < 0.0 {
             return Err("inclined_drift requires horizontal or upward flow".into());
@@ -55,6 +69,7 @@ impl InclinedDrift {
         }
         let sin = pipe.rise_m / pipe.length_m;
         let velocity_m_s = match self {
+            Self::BeggsBrill { .. } => return Err("pattern model requires liquid fraction".into()),
             Self::Bubbly {
                 surface_tension_n_m,
                 ..
