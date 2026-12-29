@@ -21,6 +21,7 @@ pub mod optimizer;
 pub mod production;
 pub mod strict_json;
 pub mod surface;
+pub mod surge;
 pub mod tank;
 pub mod transient;
 
